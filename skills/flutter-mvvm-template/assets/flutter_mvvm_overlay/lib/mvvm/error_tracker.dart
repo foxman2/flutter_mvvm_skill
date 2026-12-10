@@ -15,7 +15,10 @@ class ErrorTracker {
         ? error
         : GeneralAppException.from(error, stackTrace ?? StackTrace.current);
     _log(exception);
-    _subject.add(exception);
+    // 页面释放后仍记录请求错误，但不再向已关闭的流发送通知。
+    if (!_subject.isClosed) {
+      _subject.add(exception);
+    }
   }
 
   void dispose() {

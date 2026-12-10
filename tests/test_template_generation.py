@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import re
@@ -121,6 +123,16 @@ def searchable_text(root: Path) -> str:
 
 
 class TemplateGenerationUnitTests(unittest.TestCase):
+    def test_inspector_locates_widget_without_edit_instructions(self) -> None:
+        skill = (INSPECTOR_SKILL_PATH / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("selected-summary", skill)
+        self.assertIn("creationLocation", skill)
+        self.assertNotRegex(skill, r"(修改|编辑|改动|调整).{0,10}(Widget|展示代码|基础组件|测试)")
+        self.assertEqual(
+            directory_snapshot(INSPECTOR_SKILL_PATH),
+            directory_snapshot(MARKETPLACE_PROJECT_SKILLS_PATH / INSPECTOR_SKILL_PATH.name),
+        )
+
     def test_api_dev_recommends_json_serializable_and_matches_marketplace_source(
         self,
     ) -> None:
@@ -401,6 +413,86 @@ class TemplateGenerationUnitTests(unittest.TestCase):
                 ),
             ],
         )
+
+
+class TemplateCliResultTests(unittest.TestCase):
+    def create(self, failures=(), *, skip=False, missing=None):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        project = Path(folder.name).resolve() / "cli_example"
+        args = [
+            "create", project.name, "--output", folder.name,
+            "--app-name", "CLI Example", "--package-name", "com.example.cli",
+        ]
+        if skip:
+            args.append("--skip-final-checks")
+        commands = []
+
+        # 只替换外部进程，实际执行参数解析、模板复制、检查汇总和退出码处理。
+        def execute(command, *, cwd):
+            name = " ".join(command)
+            commands.append(name)
+            if name == missing:
+                raise FileNotFoundError("tool not found")
+            if command[:2] == ["flutter", "create"]:
+                project.mkdir()
+                (project / "pubspec.yaml").write_text("name: cli_example\n", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 7 if name in failures else 0)
+
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(generator, "ensure_flutter"),
+            mock.patch.object(generator.subprocess, "run", side_effect=execute),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            code = generator.main(args)
+        self.assertTrue((project / "lib/main.dart").is_file())
+        self.assertIn(str(project), stdout.getvalue() + stderr.getvalue())
+        return code, commands[1:], stdout.getvalue(), stderr.getvalue()
+
+    def test_success_and_explicit_skip_are_distinguishable(self):
+        code, commands, output, errors = self.create()
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(len(commands), 5)
+        self.assertNotIn("skipped", output.lower())
+        code, commands, output, errors = self.create(skip=True)
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(commands, ["flutter pub get"])
+        self.assertIn("skipped", output.lower())
+
+    def test_pub_get_failure_keeps_files_and_stops_even_when_skipping_checks(self):
+        for skip in (True, False):
+            with self.subTest(skip=skip):
+                code, commands, output, errors = self.create(["flutter pub get"], skip=skip)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(commands, ["flutter pub get"])
+                self.assertIn("flutter pub get", errors)
+                self.assertNotIn("Created Flutter MVVM project", output)
+
+    def test_final_failures_are_reported_together_after_all_checks(self):
+        checks = [
+            "dart run build_runner build", "dart format lib test",
+            "flutter analyze", "flutter test test/app_smoke_test.dart",
+        ]
+        for failures in [[cmd] for cmd in checks] + [checks]:
+            with self.subTest(failures=failures):
+                self.check_failures(checks, failures)
+
+    def test_missing_final_tool_reports_error_and_runs_remaining_checks(self):
+        code, commands, output, errors = self.create(missing="dart format lib test")
+        self.assertNotEqual(code, 0)
+        self.assertIn("dart format lib test (tool not found)", errors)
+        self.assertEqual(commands[-2:], ["flutter analyze", "flutter test test/app_smoke_test.dart"])
+        self.assertNotIn("Created Flutter MVVM project", output)
+
+    def check_failures(self, checks, failures):
+        code, commands, output, errors = self.create(failures)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(commands, ["flutter pub get", *checks])
+        self.assertNotIn("Created Flutter MVVM project", output)
+        for command in checks:
+            self.assertEqual(command in errors, command in failures)
 
 
 @unittest.skipUnless(shutil.which("flutter"), "Flutter is required for template integration tests")

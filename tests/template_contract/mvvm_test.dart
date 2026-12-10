@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rxdart/rxdart.dart';
@@ -40,6 +42,27 @@ void main() {
     expect(states, [false, true, false]);
     await sub.cancel();
     tracker.dispose();
+  });
+
+  test('disposing a busy tracker preserves both pending results', () async {
+    final tracker = LoadingTracker();
+    final first = Completer<int>();
+    final second = Completer<int>();
+    final success = first.future.trackLoading(tracker);
+    final failure = second.future.trackLoading(tracker);
+    tracker.dispose();
+
+    first.complete(42);
+    expect(await success, 42);
+    await _expectOriginalFailure(second, failure);
+  });
+
+  test('trackLoading after disposal preserves values and errors', () async {
+    final tracker = LoadingTracker()..dispose();
+    expect(await Future.value(42).trackLoading(tracker), 42);
+
+    final request = Completer<int>();
+    await _expectOriginalFailure(request, request.future.trackLoading(tracker));
   });
 
   test('AppBaseViewModel leaves system back handling enabled by default', () {
@@ -114,6 +137,21 @@ void main() {
     expect(result, isNull);
     expect(exception.message, 'Consumed failure');
     expect(exception.stackTrace.toString(), stackTrace.toString());
+  });
+
+  test('disposed ErrorTracker preserves propagation and consumption', () async {
+    final tracker = ErrorTracker();
+    final events = tracker.stream.toList();
+    final first = Completer<int>();
+    final second = Completer<int>();
+    final tracked = first.future.trackError(tracker);
+    final consumed = second.future.consumeError(tracker);
+    tracker.dispose();
+
+    await _expectOriginalFailure(first, tracked);
+    second.completeError(const _TestException('Consumed failure'));
+    expect(await consumed, isNull);
+    expect(await events, isEmpty);
   });
 
   testWidgets('ValueStreamBuilder renders seeded value and updates', (
@@ -289,6 +327,22 @@ void main() {
     expect(result, 'done');
     expect(capturedPage, isA<HomeAppPage>());
   });
+}
+
+Future<void> _expectOriginalFailure(
+  Completer<int> request,
+  Future<int> tracked,
+) async {
+  const error = _TestException('Request failed');
+  final stack = StackTrace.fromString('request origin');
+  request.completeError(error, stack);
+  try {
+    await tracked;
+    fail('Expected the original failure');
+  } catch (caught, trace) {
+    expect(caught, same(error));
+    expect(trace.toString(), stack.toString());
+  }
 }
 
 class _NavigationViewModel extends BaseViewModel {}

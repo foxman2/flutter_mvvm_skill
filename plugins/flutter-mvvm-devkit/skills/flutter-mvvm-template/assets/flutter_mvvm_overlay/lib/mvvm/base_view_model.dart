@@ -103,8 +103,7 @@ abstract class AppBaseViewModel extends BaseViewModel {
 /// 组合应用默认的 Loading 跟踪与错误消费策略。
 extension LoadingAndErrorTrack<T> on Future<T> {
   Future<T?> trackLoadingAndConsumeError(AppBaseViewModel viewModel) {
-    return trackLoading(
-      viewModel.loadingTracker,
-    ).consumeError(viewModel.errorTracker);
+    return trackLoading(viewModel.loadingTracker)
+        .consumeError(viewModel.errorTracker);
   }
 }

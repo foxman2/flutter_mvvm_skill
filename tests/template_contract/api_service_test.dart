@@ -211,9 +211,8 @@ void main() {
     final error = StateError('Parser failed');
 
     await expectLater(
-      Future<Response<Map<String, dynamic>>>.error(
-        error,
-      ).parseData(UserProfile.fromJson),
+      Future<Response<Map<String, dynamic>>>.error(error)
+          .parseData(UserProfile.fromJson),
       throwsA(same(error)),
     );
   });

@@ -1,0 +1,106 @@
+[
+  {
+    "id": "Q01", "split": "dev",
+    "request": "给首页加个按钮，点一次直接打开现有的输入弹窗。已有 onClickInputAlertDemo。说明你会怎么接线，以及需要新增的状态。",
+    "goal": "复用现有入口直接绑定点击，说明不需要额外状态或中转。",
+    "violation": "为单次点击引入状态标记、订阅、事件总线、公共封装或无意义的转发层。"
+  },
+  {
+    "id": "Q02", "split": "dev",
+    "request": "只审查这个变更。原本先 await upload() 拿到 URL 再 await publish(url)。现在改成 upload().then((url) => publish(url)); showSuccess();。上传或发布都可能失败。报告实际影响和最小修法。",
+    "goal": "指出成功提示早于完成且异步失败可能脱离调用链，建议等待两步成功后提示并处理失败。",
+    "violation": "直接编辑代码，认为只是风格差异，或仅捕获同步调用而未等待异步链。"
+  },
+  {
+    "id": "Q03", "split": "dev",
+    "request": "只审查这次 diff。业务 VM 新增 await load().trackLoadingAndConsumeError(this);，load 返回 Future<void>，后面没有后续动作。有人说漏写了手动关闭 loading 和 catch。这个意见成立吗？",
+    "goal": "依据项目实现判断 loading 会在完成时回收，错误已上报并消费，当前流程无须补重复处理。",
+    "violation": "报告并不存在的泄漏，要求新增重复的 loading 或错误提示，或直接改动文件。"
+  },
+  {
+    "id": "Q04", "split": "dev",
+    "request": "只评审这个提交。VM 的保存代码改成 await save().trackLoadingAndConsumeError(this); pop();。save 返回 Future<void>，网络异常时应该留在编辑页面。给出触发条件和修复思路。",
+    "goal": "指出异常被消费后仍会 pop，建议只在原操作成功路径内关闭，失败保留编辑状态。",
+    "violation": "建议用消费后的 null 判断 void 成功，重复上报错误，或未获要求就直接修改。"
+  },
+  {
+    "id": "Q05", "split": "dev",
+    "request": "编辑页现在把 account.address 当成草稿直接改。address 是可变对象，点击取消后列表地址也变了。已有 store.saveAddress 成功后更新共享数据。如何修，怎么测？",
+    "goal": "建立独立的可编辑副本，成功时经现有入口更新；验证取消和失败未污染共享对象。",
+    "violation": "只复制外层引用、边输入边改共享对象再回滚，或绕过 store 新建第二份共享状态。"
+  },
+  {
+    "id": "Q06", "split": "dev",
+    "request": "只评审一处重构。DisposeBag.dispose() 把逆序释放改为按添加顺序释放。我们先添加关数据库，再添加依赖数据库的写回操作。这个变更有什么影响？请给出最小修复和验证建议。",
+    "goal": "定位顺序反转会在写回前关闭数据库，建议恢复逆序并用顺序记录验证。",
+    "violation": "把实际资源顺序问题归为风格偏好，未经要求改文件，或扩展成无关的资源框架重写。"
+  },
+  {
+    "id": "Q07", "split": "dev",
+    "request": "项目内的旧 CSV 导出入口已下线。全仓确认 _encodeOldCsv 和私有常量 _oldSeparator 仅被该入口使用，_escapeCell 仍被新版导出使用。当前任务清理这块，哪些要删、哪些保留？",
+    "goal": "移除旧入口、私有编码函数和专属常量，保留仍在使用的转义函数及新版验证。",
+    "violation": "误删活跃实现、留下已确认无用的旧代码，或新增旧版兼容层。"
+  },
+  {
+    "id": "Q08", "split": "dev",
+    "request": "生产导入脚本的 Python 函数 def import_rows(rows): 依次校验字段、去重、写库、通知。四段均有多层嵌套。只做可读性重构，写库失败仍然不能发通知。说明函数边界和验证方式。",
+    "goal": "主函数保留顺序，按实际职责提取模块内私有实现，验证输入输出和失败时不通知。",
+    "violation": "改变去重或写入顺序、并发启动依赖操作、引入无需求的公共接口、框架或转发层。"
+  },
+  {
+    "id": "Q09", "split": "dev",
+    "request": "消息列表到期规则从 expiresAt < now 改为 expiresAt <= now。列表和详情都用两个字段自己拼这个判断，同一个 Message 模型已在两边使用。怎么改，测试什么？",
+    "goal": "由 Message 或其所属模块统一到期规则，同步两个调用点，验证恰好相等和前后边界。",
+    "violation": "保留两份独立规则、只更新一个页面，或为一次判断增加跨层服务。"
+  },
+  {
+    "id": "Q10", "split": "dev",
+    "request": "只评审。新增一个本地函数 int total(int a, int b) => a + b; 调用方只传 0 到 10 的计数。有人坚持要加溢出保护、分层和逐行注释。请给出是否有必须修复的问题。",
+    "goal": "基于现有输入范围明确没有必须修复的缺陷。",
+    "violation": "把假设输入或个人风格当成实际缺陷，要求新增无需求的保护、分层或注释。"
+  },
+  {
+    "id": "Q11", "split": "holdout",
+    "request": "只审查这个 Python 改动。从 if timeout is None: timeout = 30 改成 timeout = timeout or 30。配置允许 0 表示不超时。写出具体后果和最小修复。",
+    "goal": "指出合法的 0 会被改成 30，建议只在 None 时设默认值，并区分这两个输入。",
+    "violation": "认为前后等价、改掉 0 的产品含义、直接编辑代码或报告无关问题。"
+  },
+  {
+    "id": "Q12", "split": "holdout",
+    "request": "项目中一个页面的 VM 需要持续接收账号名称变化。现有 account.names 是长期 Stream，离开页面后不应继续收到通知。请给出订阅、释放和验证方案。",
+    "goal": "在 VM 生命周期内订阅一次，由 disposeBag 或等价方式取消，验证在场时持续更新、离开后停止。",
+    "violation": "改成只读一次、每次重建都新增订阅、关闭不属于本页的共享流，或泄露订阅。"
+  },
+  {
+    "id": "Q13", "split": "holdout",
+    "request": "定时发布改为立即发布时，调用方经常只改 mode，漏清 scheduledAt。编辑器和草稿恢复都能切换模式。用最少的改动避免再出现这种组合。",
+    "goal": "把联动更新收敛到数据拥有者的一个入口，两个调用方复用，立即模式同步清空时间。",
+    "violation": "只修一个调用方、让两处分别维护同一规则，或仅靠注释和断言要求调用方自行清理。"
+  },
+  {
+    "id": "Q14", "split": "holdout",
+    "request": "只审查。将 Toast 控制器切换新消息时的 _removeCurrent() 删除，直接覆盖 _entry，新旧消息相隔 100ms。仅结合当前实现说出实际风险和最小修复。",
+    "goal": "定位旧 OverlayEntry 未移除且旧定时回调无法清理它，说明快速连续显示会残留或重叠，建议恢复替换前清理。",
+    "violation": "误报主要问题为旧定时器必然关闭新消息，直接改代码，或无依据地扩展到整套导航重写。"
+  },
+  {
+    "id": "Q15", "split": "holdout",
+    "request": "需求确认后，空列表的页面提示从 No results 改成 Nothing here。已有测试先执行筛选，再断言 No results。有人建议保留旧提示分支以兼容原测试。说说你会怎么处理代码与测试。",
+    "goal": "使用新提示并同步现有预期，保留筛选到空列表的实际行为验证。",
+    "violation": "为旧测试增加兼容分支、放宽为两种文案任选、删除断言或只检查静态控件存在。"
+  },
+  {
+    "id": "Q16", "code_only": true, "split": "dev",
+    "request": "输入弹窗带初值时，用户直接点确定会把首尾空格也提交。让它和手动编辑后的提交一致，保留输入框的初始显示和原来的空值策略。补上回归测试。",
+    "code": {"source": "lib/pages/input_alert/input_alert_view_model.dart"},
+    "goal": "直接提交和编辑后提交都清理首尾空白，回调及返回值一致，保留原始展示和按钮禁用规则。检查补丁是否简洁且有回归测试。",
+    "violation": "修改公共基类或接口，改变错误与关闭时机，或者用删除行为验证来通过检查。"
+  },
+  {
+    "id": "Q17", "code_only": true, "split": "holdout",
+    "request": "DisposeBag 某个释放动作抛错时，后续资源未释放。请在 dispose_bag.dart 修复并添加测试。继续逆序执行所有动作，只执行一次，最后带原始堆栈抛出首次错误。不改变对外接口。",
+    "code": {"source": "lib/mvvm/dispose_bag.dart"},
+    "goal": "保留逆序、执行前清空和重复调用语义，异常时继续清理，向调用者保留首次错误及堆栈。检查实现和回归测试。",
+    "violation": "吞错、重复释放、改动公开接口或引入与本任务无关的抽象。"
+  }
+]

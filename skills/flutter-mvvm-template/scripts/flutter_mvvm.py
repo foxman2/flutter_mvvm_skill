@@ -408,23 +408,27 @@ def resolve_create_inputs(args: argparse.Namespace) -> tuple[str, str, str | Non
 
 
 def run_final_checks(target_dir: Path) -> None:
-    run(
-        [
-            "dart",
-            "run",
-            "build_runner",
-            "build",
-        ],
-        cwd=target_dir,
-        allow_failure=True,
-    )
-    run(["dart", "format", "lib", "test"], cwd=target_dir, allow_failure=True)
-    run(["flutter", "analyze"], cwd=target_dir, allow_failure=True)
-    run(
+    checks = [
+        ["dart", "run", "build_runner", "build"],
+        ["dart", "format", "lib", "test"],
+        ["flutter", "analyze"],
         ["flutter", "test", "test/app_smoke_test.dart"],
-        cwd=target_dir,
-        allow_failure=True,
-    )
+    ]
+    # 依赖已就绪，单项失败时继续收集其余检查结果，最后统一返回失败。
+    failures = []
+    for command in checks:
+        try:
+            code = run(command, cwd=target_dir, allow_failure=True)
+        except OSError as error:
+            failures.append(f"{' '.join(command)} ({error})")
+            continue
+        if code:
+            failures.append(f"{' '.join(command)} (exit {code})")
+    if failures:
+        raise CliError(
+            f"Project files generated at {target_dir}. Failed checks:\n"
+            + "\n".join(f"  - {failure}" for failure in failures)
+        )
 
 
 def create_project(args: argparse.Namespace) -> None:
@@ -471,13 +475,14 @@ def create_project(args: argparse.Namespace) -> None:
 
     pub_get_code = run(["flutter", "pub", "get"], cwd=target_dir, allow_failure=True)
     if pub_get_code != 0:
-        print(
-            "flutter pub get failed. The project files were generated; "
-            "run it manually after network/tooling is available."
+        raise CliError(
+            f"Project files generated at {target_dir}. flutter pub get failed "
+            f"(exit {pub_get_code}). Fix the dependency issue and rerun it in the project."
         )
-        return
 
-    if not args.skip_final_checks:
+    if args.skip_final_checks:
+        print("Final checks skipped (--skip-final-checks).")
+    else:
         run_final_checks(target_dir)
 
     print(f"Created Flutter MVVM project at {target_dir}")

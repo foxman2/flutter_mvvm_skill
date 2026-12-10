@@ -1,13 +1,17 @@
 # PM UI 可以改哪里
 
-## 可以改
+## 可直接调整
 
-- 布局、文案、颜色、字体、间距、图标，以及 loading/empty/error 的显示方式。
+- 页面局部组件的布局、文案、颜色、字体、间距、图标，以及 loading/empty/error 的显示方式。
 - 正式 `_page.dart` 对已有 VM Input/Output 的展示和绑定。
-- `lib/widgets/`、theme 和页面局部展示组件。
 - `lib/product_preview/` 的入口、页面、同目录 VM 和 registry。
 - 新预览对应的 AppPage。
 - 预览中的步骤、tab、选中、展开、筛选和输入等 UI 状态。
+
+## 需先确认
+
+- 修改 `lib/widgets/` 等位置的共用 Widget、主题或公共默认值，即使只改样式，也要先说明文件、改动、原因和影响，等用户明确同意。
+- 已确认的范围直接执行。等待确认时，可继续处理不依赖该改动的页面局部展示。
 
 ## 不可以改
 

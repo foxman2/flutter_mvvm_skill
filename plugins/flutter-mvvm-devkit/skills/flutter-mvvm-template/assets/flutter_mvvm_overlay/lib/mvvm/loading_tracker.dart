@@ -18,12 +18,15 @@ class LoadingTracker {
 
   /// 登记一个新的活跃任务。
   void increment() {
-    _activeCount.add(_activeCount.value + 1);
+    if (!_activeCount.isClosed) {
+      _activeCount.add(_activeCount.value + 1);
+    }
   }
 
   /// 结束一个活跃任务；计数不会降到零以下。
   void decrement() {
-    if (_activeCount.value > 0) {
+    // 页面释放后，已登记的任务仍会执行 whenComplete。
+    if (!_activeCount.isClosed && _activeCount.value > 0) {
       _activeCount.add(_activeCount.value - 1);
     }
   }

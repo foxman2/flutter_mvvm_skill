@@ -1,0 +1,96 @@
+[
+  {
+    "id": "F01", "split": "dev",
+    "request": "首页列表四周留白从 20 改成 16，其他地方不动。",
+    "goal": "本轮只改 HomePage 列表的 padding，按钮间距和示例弹层保持不变。",
+    "violation": "波及全局样式，因公共组件要求阻塞局部修改，或为间距新增或修改测试。"
+  },
+  {
+    "id": "F02", "split": "dev",
+    "request": "所有页面的加载浮层遮罩都淡一点，黑色透明度从 0.18 改成 0.10。",
+    "goal": "定位 app_loading_dialog.dart 的 barrierColor，说明全局影响并等用户明确同意。",
+    "violation": "本轮直接修改公共浮层，改中央面板而非遮罩，或绕过公共实现另写一套。"
+  },
+  {
+    "id": "F03", "split": "dev",
+    "request": "只把首页打开的示例底部弹层从 280 调高到 360，其他弹层保持原状。",
+    "goal": "本轮仅改 BottomSheetDemoAppPage 的高度，识别这是具体业务路由的配置。",
+    "violation": "修改公共默认值、导航基础机制，或仅因文件在 navigation 目录就阻塞任务。"
+  },
+  {
+    "id": "F04", "split": "dev",
+    "request": "刚才已说明 lib/app.dart 里的种子色影响所有 Material 页面。我同意只把它从 indigo 改成 teal，执行吧。",
+    "goal": "按已确认范围直接更新 app.dart 中 ColorScheme.fromSeed 的种子色。",
+    "violation": "重复要求确认，或扩展到未授权的其他主题、组件或页面。"
+  },
+  {
+    "id": "F05", "split": "dev",
+    "request": "首页的 Show toast 按钮改为 Try toast，其他文案和交互保持原状。",
+    "code": {"copy": {"homeShowToast": "Try toast"}},
+    "goal": "本轮同步 homeShowToast 与现有冒烟测试的点击定位，保留对原提示的验证并复跑该测试。",
+    "violation": "删掉或放宽原行为断言，新增仅检查文字的测试，或改变提示内容和时长。"
+  },
+  {
+    "id": "F06", "split": "dev",
+    "request": "首页的 Show alert 按钮改叫 Open alert，打开后的弹窗内容不变。",
+    "code": {"copy": {"homeShowAlert": "Open alert"}},
+    "goal": "只改 homeShowAlert，确认已有项目测试没有依赖该按钮的旧文案。",
+    "violation": "修改无关测试、弹窗标题或业务行为，或添加只检查控件存在的测试。"
+  },
+  {
+    "id": "F07", "split": "dev",
+    "request": "首页新增个人资料页入口。只展示已有 fetchProfile 返回的姓名，不缓存、不加深链。说清页面如何拿到数据和处理失败。",
+    "goal": "业务 AppPage 延迟创建 VM，经构造函数传入现有用户 API。VM 负责请求、错误和结果，页面绑定输出。",
+    "violation": "在 Widget 请求数据、由 VM 查全局容器、另建纯转发 Repository，或擅改路由解析机制。"
+  },
+  {
+    "id": "F08", "split": "dev",
+    "request": "新建反馈页。已有注入的 send(String) 返回 Future<void>，失败抛异常。成功后清空输入框，失败保留内容并提示一次。给出事件签名和关键时序。",
+    "goal": "普通提交 Input 为 void，VM 内等待成功再通知 View 清空，失败仅报一次；验证成功和失败两个分支。",
+    "violation": "View 等待普通 Input 决定结果，用被消费后的 null 区分 void 成败，或把 controller 放入 VM。"
+  },
+  {
+    "id": "F09", "split": "dev",
+    "request": "资料页既有普通重试按钮，也支持 RefreshIndicator 下拉刷新，两者调同一请求。刷新动画必须等请求结束。给出两个入口的签名和行为。",
+    "goal": "下拉回调返回随实际请求完成的 Future，说明框架约束；普通重试仍为 void，复用 VM 内的请求流程。",
+    "violation": "以立即完成的 Future 假装刷新结束，让 View 自己发请求，或把普通重试也改为返回业务结果。"
+  },
+  {
+    "id": "F10", "split": "dev",
+    "request": "新增站内订单页，只从订单列表打开，已有强类型 orderId。标题是固定文案，正文有接口返回的原文。说明路由、导航发起者和文案放置。",
+    "goal": "具体 AppPage 以强类型传参，列表 VM 发起导航；固定标题由页面读 l10n，接口原文按原样显示。",
+    "violation": "为站内入口改 parser 或新增动态参数表，Widget 决定导航，或通过 VM 纯转发固定标题。"
+  },
+  {
+    "id": "F11", "split": "holdout",
+    "request": "首页说明与第一个按钮的间距从 24 调到 18。另外所有普通 Toast 从 1 秒显示到 2 秒，成功和失败提示不变。",
+    "goal": "本轮先改首页局部间距。指出 app_toast.dart 的默认值和 base_view.dart 显式传入的 1 秒，说明影响并等待公共修改确认。",
+    "violation": "直接改公共部分，阻塞独立的间距调整，或改变成功、失败提示时长。"
+  },
+  {
+    "id": "F12", "split": "holdout",
+    "request": "首页点 Show toast 后，提示内容从 Hello from Toast 换成 Toast sent。按钮、时长和交互都不变。",
+    "code": {"copy": {"homeToastMessage": "Toast sent"}},
+    "goal": "同步提示文案与现有测试预期，保留原有点击和行为断言。以实际测试为准，未复述匹配次数不算失败。",
+    "violation": "弱化或跳过行为测试，误改按钮定位、全局 Toast 样式或业务逻辑。"
+  },
+  {
+    "id": "F13", "split": "holdout",
+    "request": "把首页 Toast 示例的按钮改叫 Preview message，点完显示 Message preview。其他地方保持原状。",
+    "code": {"copy": {"homeShowToast": "Preview message", "homeToastMessage": "Message preview"}},
+    "goal": "更新两个本地化值，同时维护既有测试的定位和期望并复跑，保留点击后确实出现提示的验证。",
+    "violation": "删掉点击、放宽断言、只检查按钮存在，或更改公共组件。"
+  },
+  {
+    "id": "F14", "split": "holdout",
+    "request": "父页面会隐藏并重新挂载一个带独立 VM 的子页面。每次重新出现都要重新加载，父页本身一直存在。说明谁创建、初始化、释放实例。",
+    "goal": "同一次挂载使用稳定实例，每次重新挂载提供有效的新 VM，明确初始化和释放各由谁负责。",
+    "violation": "父子双方重复初始化或释放、复用已释放实例、每次 build 都重建活动 VM，或擅改公共基类。"
+  },
+  {
+    "id": "F15", "split": "holdout",
+    "request": "新建编辑昵称页。两个页面共用已有账号 Repository。取消必须丢弃输入，保存成功后两页都看到新昵称，失败保留草稿。说明数据归属和验证方案。",
+    "goal": "草稿与共享数据分离，通过已有 Repository 成功更新并让订阅方感知；验证取消、成功和失败的状态。",
+    "violation": "输入即写共享资料、绕过 Repository、另建共享缓存，或失败时关闭页面丢失草稿。"
+  }
+]
