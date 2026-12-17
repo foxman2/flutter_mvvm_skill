@@ -1,7 +1,7 @@
 ---
 name: flutter-mvvm-feature-dev
 description: >-
-  在已有 Flutter MVVM 项目中开发正式页面、组件、ViewModel、AppPage 导航和弹层，或迁移已审核的预览页面。不创建新项目或隔离原型，不开发 API、Mock 和数据模型。
+  在已有 Flutter MVVM 项目中开发正式页面、组件、ViewModel、AppPage 导航和弹层，或迁移已审核的预览页面。也用于单独的 UI 验收、页面交互测试和截图核对。不创建新项目或隔离原型，不开发 API、Mock 和数据模型。
 ---
 
 # 正式页面开发
@@ -60,6 +60,12 @@ description: >-
 - 行为改动优先测试 ViewModel。先看已有测试是否直接检查了受影响的输入、动作、状态、输出或接口约定。只是执行到代码不算覆盖。
 - 已覆盖就复跑并说明依据；没覆盖才补最小测试。混合改动只测试行为部分。
 - 默认不新增 Page/Widget 测试。重要 UI 交互无法在逻辑层验证时才例外。
+
+### UI 验收
+
+- 样式、文案、布局调整，优先热重载并截图核对。
+- Flutter 页面交互和批量测试，优先使用 LiveWidgetController。
+- Flutter 内部无法完成的操作，再使用 Computer Use。
 
 ## 按需阅读
 
