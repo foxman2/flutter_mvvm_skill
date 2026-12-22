@@ -1,6 +1,6 @@
 interface:
   display_name: "Code Map"
   short_description: "按功能定位源码，在同一张地图上看结构、改动和影响"
-  default_prompt: "用 $code-map 从功能代码地图定位相关源码，在对话中展示功能、底层依赖与改动影响，并用真实差异和测试核对结果。"
+  default_prompt: "用 $code-map 从功能代码地图定位相关源码，在对话中展示功能、底层依赖与改动影响，并用真实差异核对结果。"
 policy:
   allow_implicit_invocation: true
