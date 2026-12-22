@@ -189,6 +189,15 @@
 #code-map-canvas .ac-launch button{padding-inline:3px}
 #code-map-canvas .ac-chain{padding:12px}
 }
+#code-map-canvas .ac-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:9px}
+#code-map-canvas .ac-count{margin-left:auto;color:var(--slate);font-size:12px;white-space:nowrap}
+#code-map-canvas .ac-catalog .ac-title>svg{margin-left:0}
+#code-map-canvas .ac-chain .ac-desc{font-size:13px;color:var(--ink);margin-block:3px}
+#code-map-canvas .ac-chain .ac-tile>span:first-child{background:var(--sky)}
+#code-map-canvas .ac-chain .ac-tile.base>span:first-child{background:var(--moss)}
+@container cc (max-width:435px){
+ #code-map-canvas .ac-catalog .ac-title strong{order:initial;width:auto;flex:1}
+}
 </style>
 <script>
 (()=>{
@@ -207,12 +216,26 @@ function index(item, parent, id) {
   item.parent = parent;
   item.shared ||= parent?.shared;
   nodes.set(id, item);
-  names.set(item.name, names.has(item.name) ? null : item);
+  // Step titles can repeat, including existing feature names.
+  if (!parent?.category && !item.catalog && (!item.category || !names.has(item.name))) {
+    names.set(item.name, names.has(item.name) ? null : item);
+  }
   item.children?.forEach((child, i) => index(child, item, id + '-' + i));
 }
 index(tree, null, 'root');
 if (startup) index(startup, tree, 'start');
-if (flow) index(flow, tree, 'flow');
+if (flow) {
+  index(flow, tree, 'flow');
+  tree.directory = flow;
+  for (const item of nodes.values()) {
+    if (!item.flowIds) continue;
+    item.directory = {
+      id:item.id + '-flows', name:'调用流程', parent:item, catalog:true,
+      children:item.flowIds.map(i => flow.children[i])
+    };
+    nodes.set(item.directory.id, item.directory);
+  }
+}
 for (const [name, targets] of Object.entries(related)) {
   const origin = names.get(name);
   for (const dest of targets.map(t => names.get(t))) {
@@ -227,6 +250,13 @@ let current = tree, history = [];
 function trail(item) {
   const path = [];
   for (; item; item = item.parent) path.unshift(item);
+  // Keep the originating feature in the breadcrumbs for shared chains.
+  if (flow && path[1] === flow && path.length > 2) {
+    const folder = history.findLast(x => x.catalog);
+    if (folder && folder !== flow && folder.children.includes(path[2])) {
+      return trail(folder).concat(path.slice(2));
+    }
+  }
   return path;
 }
 function button(item, body, css = '', aria = '') {
@@ -253,12 +283,29 @@ function overview() {
     row('业务功能',tree.role || '',tree.children.filter(x => !x.shared).map(tile).join(''),'ac-zone-grid') +
     row('共享与底层','多个业务模块共用',tree.children.filter(x => x.shared).map(tile).join(''),'ac-zone-grid ac-shared') + '</div>';
 }
+function directory(item) {
+  const groups = new Map();
+  for (const chain of item.children) {
+    const category = item === flow ? chain.category : item.parent.name;
+    if (!groups.has(category)) groups.set(category, []);
+    const steps = chain.children.length + ' 步';
+    const card = '<span class="ac-title"><span class="ac-icon">' + icon(chain.icon || 'route') +
+      '</span><strong>' + safe(chain.name) + '</strong><span class="ac-count">' + steps + '</span>' +
+      icon('chevron-right') + '</span><span class="ac-desc">' + safe(chain.role || '') + '</span>';
+    groups.get(category).push(button(chain, card, 'ac-tile', chain.name + '，' + steps));
+  }
+  return '<div class="ac-overview">' + [...groups].map(([name, cards]) =>
+    '<section class="ac-zone"><div class="ac-caption">' + safe(name) + '<span>' + cards.length +
+    ' 条流程</span></div><div class="ac-catalog">' + cards.join('') + '</div></section>').join('') + '</div>';
+}
 function branches(item) {
   if (item === tree) return overview();
-  if (item === flow) {
+  if (item.catalog) return directory(item);
+  if (item.category) {
     return '<div class="ac-chain">' + item.children.map((x,i) => button(x,
       '<span class="ac-icon">' + String(i+1).padStart(2,'0') + '</span><span><strong>' + safe(x.name) +
-      '</strong><small>' + safe(x.label) + '</small></span>' + icon('chevron-right'),
+      '</strong><span class="ac-desc">' + safe(x.role || '') + '</span><small>' +
+      safe(x.label) + '</small></span>' + icon('chevron-right'),
       'ac-tile' + (x.shared ? ' base' : ''))).join(icon('arrow-down')) + '</div>';
   }
   const side = (css, parity) => '<div class="ac-side ' + css + '">' +
@@ -295,7 +342,7 @@ function detail(item) {
   return '<div class="ac-detail"><article><h2>' + safe(item.name) + '</h2><div class="ac-text">' +
     safe(item.role || item.label || '') + '</div><div class="ac-source-title">' + safe(title) + '</div>' +
     (body || '源码待核实') + '</article>' + (siblings ? '<div class="ac-sib"><span>' +
-    (item.parent === flow ? '其他步骤' : '同层功能') + '</span>' + siblings + '</div>' : '') + '</div>';
+    (item.parent.category ? '其他步骤' : '同层功能') + '</span>' + siblings + '</div>' : '') + '</div>';
 }
 function paint(keyboard = false) {
   const path = trail(current), back = history.at(-1) || current.parent;
@@ -303,13 +350,16 @@ function paint(keyboard = false) {
     path.map(x => x === current ? '<span class="ac-current" aria-current="page">' +
       safe(x === tree ? '功能总览' : x.name) + '</span>' : button(x,safe(x === tree ? '总览' : x.name))).join(icon('chevron-right'));
   jump.hidden = current === tree && !flow;
-  jump.innerHTML = current === tree && flow ? icon('route') + safe(flow.name) : icon('layout-grid') + '全部模块';
+  jump.innerHTML = current.directory ? icon('route') + current.directory.name +
+    '（' + current.directory.children.length + '）' : current.catalog && current !== flow ?
+    icon('route') + '全部流程' : icon('layout-grid') + '全部模块';
   board.innerHTML = current.children ? branches(current) : detail(current);
   const owner = path.slice().reverse().find(x => links.has(x));
   ref.hidden = !owner;
   ref.innerHTML = owner ? '<span>' + safe(owner === current ? '关联模块' : owner.name + ' · 关联模块') +
     '</span>' + [...links.get(owner)].map(x => button(x,icon('arrow-up-right') + safe(x.name))).join('') : '';
-  status.textContent = current === tree ? counts : current === flow ? flow.role :
+  status.textContent = current === tree ? counts : current.catalog ? current.children.length + ' 条流程' :
+    current.category ? current.children.length + ' 个步骤' :
     current.children ? '第 ' + path.length + ' 层 · ' + current.children.length + ' 个子项' : '源码定位';
   window.lucide?.createIcons({attrs:{width:16,height:16}});
   draw();
@@ -318,7 +368,8 @@ function paint(keyboard = false) {
 root.addEventListener('click', e => {
   const el = e.target.closest('button');
   if (!el) return;
-  const next = el === jump ? (current === tree ? flow : tree) : nodes.get(el.dataset.go);
+  const next = el === jump ? current.directory || (current.catalog && current !== flow ? flow : tree)
+    : nodes.get(el.dataset.go);
   if (!next || next === current) return;
   if (next === tree) history = [];
   else if (el.classList.contains('ac-back')) history.pop();
@@ -337,7 +388,8 @@ function restore(state) {
   history = [];
   if (saved?.revision === revision && Array.isArray(saved.path) && saved.path[0] === tree.name) {
     for (const name of saved.path.slice(1)) {
-      const options = current === tree ? [...tree.children, startup, flow] : current.children || [];
+      const options = [...(current.children || []), current.directory];
+      if (current === tree) options.push(startup);
       const child = options.find(x => x?.name === name);
       if (!child) break;
       current = child;

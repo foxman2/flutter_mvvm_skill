@@ -188,6 +188,55 @@ class Map:
                                            or list(entries) or ["源码待核实"])[0].split("#")[0])
         return node
 
+    def flow_catalog(self, tree, startup):
+        # A flow is rendered once and shared by all of its target branches.
+        if self.design.get("flow"):
+            raise ValueError("Move the single flow into flows and specify its targets before rendering")
+        flows = self.design.get("flows", [])
+        if not flows:
+            return None
+        catalog = {"name": "主要调用流程", "catalog": True, "children": []}
+        names = set()
+        for i, spec in enumerate(flows):
+            name = spec["name"]
+            if not name or name in names or not spec.get("children") or not spec.get("targets"):
+                raise ValueError(f"Expected a unique flow with targets and steps: {name}")
+            names.add(name)
+            steps = set()
+            for step in spec["children"]:
+                title = step["name"]
+                if not title or title in steps or not any(step.get("entries", {}).values()):
+                    raise ValueError(f"Expected distinct steps with source anchors: {name}")
+                steps.add(title)
+            chain = self.node(spec)
+            for path in spec["targets"]:
+                if not isinstance(path, list) or not path:
+                    raise ValueError(f"Expected a feature path in {name}")
+                choices = tree["children"] + ([startup] if startup else [])
+                for part in path:
+                    matches = [node for node in choices if node["name"] == part]
+                    if len(matches) != 1:
+                        raise ValueError(f"Missing or ambiguous flow target in {name}: {path}")
+                    node = matches[0]
+                    choices = node.get("children", [])
+                node.setdefault("flowIds", []).append(i)
+            chain["category"] = spec["targets"][0][0]
+            catalog["children"].append(chain)
+
+        def connect(node, inherited):
+            # Inherit direct associations only. A sibling's flows never propagate down.
+            direct = inherited.union(node.get("flowIds", []))
+            visible = direct.copy()
+            for child in node.get("children", []):
+                visible.update(connect(child, direct))
+            if visible:
+                node["flowIds"] = sorted(visible)
+            return visible
+
+        for root in tree["children"] + ([startup] if startup else []):
+            connect(root, set())
+        return catalog
+
     def data(self, version):
         spec = self.design
         modules = spec["modules"]
@@ -200,7 +249,7 @@ class Map:
                 value = {"label": Path(value[0]).name, "entries": {p: [] for p in value}}
             stages.append(self.node(dict(value, name=name)))
         startup = {"name": "应用入口", "shared": True, "children": stages} if stages else None
-        flow = self.node(spec["flow"]) if spec.get("flow") else None
+        flow = self.flow_catalog(tree, startup)
         return dict(tree=tree, startup=startup, flow=flow, related=spec.get("related", {}),
                     counts=counts, version=version, revision=version.split(" · ")[-1])
 

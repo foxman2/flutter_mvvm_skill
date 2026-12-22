@@ -75,6 +75,107 @@ class CanvasTests(unittest.TestCase):
         shutil.rmtree(self.cache)
         self.assertEqual(cold, self.render("--cache")[1])
 
+    def add_flows(self):
+        self.spec["flows"] = [
+            {"name": "邮件登录", "targets": [["账号", "登录", "验证", "确认"], ["应用入口", "入口"]],
+             "children": [{"name": "确认", "role": "确认 <Login>", "entries": {"src/login.py": ["Login.send#confirm"]}}]},
+            {"name": "检查会话", "targets": [["账号", "登录", "未细分"]],
+             "children": [{"name": "确认", "entries": {"src/login.py": ["Login.send"]}}]},
+        ]
+        self.design.write_text(json.dumps(self.spec))
+
+    def test_flows_are_shared_scoped_and_cacheable(self):
+        self.add_flows()
+        status, html, data = self.render("--cache")
+        self.assertIn("SAVED", status)
+        self.assertEqual(self.render()[1], html)
+        self.assertEqual(data["counts"], "1 个分组 · 2 个细分功能")
+        self.assertEqual([f["name"] for f in data["flow"]["children"]], ["邮件登录", "检查会话"])
+        module = data["tree"]["children"][0]
+        self.assertEqual(module["flowIds"], [0, 1])
+        group = module["children"][0]
+        self.assertEqual([child["flowIds"] for child in group["children"]], [[0], [1]])
+        self.assertEqual(data["startup"]["children"][0]["flowIds"], [0])
+        self.assertEqual(data["flow"]["children"][0]["children"][0]["sources"][0][1], 3)
+        self.spec["flows"][0]["targets"] = [["账号", "登录"], ["账号", "登录", "验证"]]
+        self.design.write_text(json.dumps(self.spec))
+        status, _, data = self.render()
+        self.assertIn("MISS", status)
+        group = data["tree"]["children"][0]["children"][0]
+        self.assertEqual([child["flowIds"] for child in group["children"]], [[0], [0, 1]])
+        self.assertNotIn("flowIds", data["startup"])
+
+    def test_bad_flow_cannot_be_cached(self):
+        self.add_flows()
+        self.source.write_text("class Login:\n    def send(self):\n        pass\n")
+        self.assertNotIn("SAVED", self.render("--cache")[0])
+        self.assertFalse(self.cache.exists())
+        for bad in ({"targets": [["账号", "不存在"]]}, {"name": "检查会话"}, {"children": []},
+                    {"children": [{"name": "确认", "entries": {"src/login.py": []}}]}):
+            with self.subTest(bad=bad):
+                self.add_flows()
+                self.spec["flows"][0].update(bad)
+                self.design.write_text(json.dumps(self.spec))
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.render("--cache")
+                self.assertFalse(self.cache.exists())
+
+    def test_single_flow_requires_migration_instead_of_silently_disappearing(self):
+        self.add_flows()
+        self.spec["flow"] = self.spec.pop("flows")[0]
+        self.design.write_text(json.dumps(self.spec))
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            self.render("--cache")
+        self.assertIn("targets", error.exception.stderr)
+        self.assertFalse(self.cache.exists())
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js needed for flow navigation")
+    def test_scoped_steps_restore_and_return_to_feature(self):
+        self.add_flows()
+        script = self.render()[1].split("<script>")[1].split("</script>")[0]
+        subprocess.run(["node", "-"], text=True, check=True, input=r"""
+const assert = require('node:assert/strict');
+const fields = {}, events = {};
+const root = {
+  querySelector: key => key === '.ac-edges' ? null : (fields[key] ??= {}),
+  addEventListener: (key, fn) => events[key] = fn
+};
+const document = {getElementById: () => root};
+let state;
+const window = {openai: {setWidgetState: value => {state = value}},
+                addEventListener: (key, fn) => events[key] = fn};
+class ResizeObserver { observe() {} }
+""" + script + r"""
+const jump = fields['.ac-jump'];
+jump.classList = {contains: () => false};
+const board = () => fields['.ac-paper'].innerHTML;
+const click = (id, back=false) => events.click({detail:1, target:{closest:() =>
+  id === jump ? jump : {dataset:{go:id}, classList:{contains:()=>back}}}});
+const first = () => click(board().match(/data-go="([^"]+)"/)[1]);
+const prev = () => click(fields['.ac-crumbs'].innerHTML.match(/data-go="([^"]+)"/)[1], true);
+assert.match(jump.innerHTML, /主要调用流程（2）/);
+click('root-0');
+assert.match(jump.innerHTML, /调用流程（2）/);
+first(); first(); first();
+const source = board();
+assert.match(source, /confirm\(\)/);
+assert.match(jump.innerHTML, /调用流程（1）/);
+click(jump);
+assert.match(board(), /邮件登录/);
+assert.doesNotMatch(board(), /检查会话/);
+first();
+assert.match(board(), /确认 &lt;Login&gt;/);
+first();
+assert.deepEqual(state.privateContent.path.slice(-4), ['确认','调用流程','邮件登录','确认']);
+events['openai:set_globals']({detail:{globals:{widgetState:state}}});
+assert.match(board(), /confirm\(\)/);
+prev(); prev(); prev();
+assert.equal(board(), source);
+click(jump); click(jump);
+assert.match(board(), /检查会话/);
+assert.match(board(), /邮件登录/);
+""")
+
     def test_changed_inputs_and_damaged_cache(self):
         self.render("--cache")
         progress = self.cache / "cache/reviewed"
