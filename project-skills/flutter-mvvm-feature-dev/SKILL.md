@@ -63,7 +63,7 @@ description: >-
 
 ### UI 验收
 
-- 样式、文案、布局调整，优先热重载并截图核对。
+- 调整样式、文案或布局时优先热重载。界面改动优先用相同条件下的前后截图核对并展示实际效果。无法实测时明确说明。
 - Flutter 页面交互和批量测试，优先使用 LiveWidgetController。
 - Flutter 内部无法完成的操作，再使用 Computer Use。
 
