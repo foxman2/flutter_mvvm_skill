@@ -1,0 +1,356 @@
+<div id="code-map-canvas" lang="zh-CN">
+<header class="ac-top">
+  <div class="ac-id"><i data-lucide="workflow" aria-hidden="true"></i><span class="ac-name"></span></div>
+  <div class="ac-hashes"><i data-lucide="git-branch" aria-hidden="true"></i><span class="ac-version"></span></div>
+</header>
+<div class="ac-bar">
+  <nav aria-label="当前功能路径" class="ac-crumbs"></nav>
+  <button class="ac-jump cursor-interaction" type="button"></button>
+</div>
+<main class="ac-paper" aria-label="功能画布"></main>
+<nav aria-label="相关模块" class="ac-ref" hidden></nav>
+<div class="ac-foot">
+ <span class="ac-smallmark"><i></i>业务功能</span><span class="ac-smallmark"><i class="sh"></i>共享与底层</span>
+ <span class="ac-depth" aria-live="polite"></span>
+</div>
+</div>
+<style>
+#code-map-canvas{
+ --box:var(--background);--ink:var(--foreground);--slate:color-mix(in srgb,var(--foreground) 72%,var(--background));
+ --line:color-mix(in srgb,var(--foreground) 17%,var(--background));--branch:color-mix(in srgb,var(--viz-series-1) 40%,var(--background));
+ --paper:color-mix(in srgb,var(--viz-series-1) 3%,var(--background));--dot:color-mix(in srgb,var(--foreground) 11%,var(--background));
+ --ocean:color-mix(in srgb,var(--viz-series-1) 73%,var(--foreground));--sky:color-mix(in srgb,var(--viz-series-1) 11%,var(--background));
+ --dark:color-mix(in srgb,var(--viz-series-1) 42%,var(--foreground));--pale:var(--background);
+ --greenish:color-mix(in srgb,var(--viz-series-3) 52%,var(--foreground));--moss:color-mix(in srgb,var(--viz-series-3) 11%,var(--background));
+ --shadow:color-mix(in srgb,var(--foreground) 6%,transparent);
+ --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;
+ --code:ui-monospace,"SFMono-Regular",Menlo,monospace;
+ color:var(--ink);font:var(--font-size-base,14px)/1.5 var(--font);background:var(--box);border:1px solid var(--line);border-radius:16px;overflow:hidden;container:cc / inline-size;text-align:left;
+}
+#code-map-canvas *{box-sizing:border-box}
+#code-map-canvas button{font:inherit;appearance:none;background:none;padding:0;border:0;color:inherit;text-align:inherit;line-height:inherit;white-space:normal}
+#code-map-canvas button svg,#code-map-canvas i,#code-map-canvas .ac-top svg,#code-map-canvas .ac-bar svg,#code-map-canvas .ac-hub svg,#code-map-canvas .ac-note svg{height:16px;width:16px;flex-shrink:0}
+#code-map-canvas :is(.ac-top,.ac-id,.ac-hashes,.ac-bar,.ac-crumbs,.ac-crumbs button,.ac-jump,.ac-foot,.ac-title,.ac-bottom,.ac-sib){display:flex;align-items:center;gap:7px;min-width:0}
+#code-map-canvas .ac-jump{border-radius:8px;padding:6px 10px;font-size:13px;font-weight:550;min-height:32px;flex-shrink:0}
+#code-map-canvas .ac-jump[hidden]{display:none}
+#code-map-canvas .ac-top{padding:13px 87px 4px 16px;flex-wrap:wrap;gap:14px}
+#code-map-canvas .ac-id{font-weight:650;letter-spacing:-.2px;font-size:16px}
+#code-map-canvas .ac-id svg{width:21px;height:21px;color:var(--ocean)}
+#code-map-canvas .ac-hashes{font:12px var(--code);color:var(--slate)}
+#code-map-canvas .ac-bar{padding:3px 14px 9px 13px;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#code-map-canvas .ac-crumbs{gap:2px;flex-wrap:wrap;font-size:13px;flex:1 1 125px}
+#code-map-canvas .ac-crumbs>svg{width:13px;color:var(--slate)}
+#code-map-canvas .ac-crumbs button,#code-map-canvas .ac-current{border-radius:7px;min-height:33px;display:inline-flex;align-items:center;padding:4px 5px;color:var(--slate)}
+#code-map-canvas .ac-crumbs .ac-back{color:var(--ink);padding:4px 6px;margin-right:4px;border:1px solid var(--line)}
+#code-map-canvas .ac-crumbs button:hover,#code-map-canvas .ac-sib button:hover{background:var(--sky);color:var(--ocean)}
+#code-map-canvas .ac-current{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+#code-map-canvas .ac-paper{background-color:var(--paper);background-image:radial-gradient(circle,var(--dot) .95px,transparent 1.05px);background-size:17px 17px;border-block:1px solid var(--line)}
+#code-map-canvas .ac-map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(120px,19cqw,176px) minmax(0,1fr);align-items:center;gap:clamp(26px,6cqw,85px);padding:26px clamp(13px,3.5cqw,48px);min-height:308px}
+#code-map-canvas .ac-edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#code-map-canvas .ac-side{display:grid;align-content:center;gap:14px;position:relative;min-width:0}
+#code-map-canvas .ac-left{grid-column:1;grid-row:1}
+#code-map-canvas .ac-right{grid-column:3;grid-row:1}
+#code-map-canvas .ac-hub{grid-row:1;grid-column:2;background:var(--dark);color:var(--pale);padding:18px 10px;border-radius:16px;position:relative;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center;box-shadow:0 5px 10px var(--shadow)}
+#code-map-canvas .ac-hub svg{height:23px;width:23px;margin-bottom:2px}
+#code-map-canvas .ac-hub h2{color:inherit;font:650 17px/1.4 var(--font);overflow-wrap:anywhere;margin:0}
+#code-map-canvas .ac-hub small{font:12px/1.5 var(--font)}
+#code-map-canvas .ac-tile{display:flex;flex-direction:column;gap:6px;min-width:0;width:100%;justify-content:center;padding:11px 13px;position:relative;background:var(--box);border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 5px var(--shadow);transition:box-shadow .12s,border-color .12s;outline-offset:2px}
+#code-map-canvas .ac-tile:hover{border-color:var(--ocean);box-shadow:0 0 0 3px var(--sky)}
+#code-map-canvas .ac-title{width:100%;gap:9px;line-height:1.35}
+#code-map-canvas .ac-title strong{font-size:15px;font-weight:620;overflow-wrap:anywhere}
+#code-map-canvas .ac-title>svg{margin-left:auto;color:var(--slate)}
+#code-map-canvas .ac-icon{border-radius:8px;display:grid;place-items:center;width:27px;height:27px;flex-shrink:0;color:var(--ocean);background:var(--sky)}
+#code-map-canvas .ac-icon svg{width:17px;height:17px}
+#code-map-canvas .ac-icon.end{background:var(--moss);color:var(--greenish)}
+#code-map-canvas .ac-desc{font-size:12px;color:var(--slate);line-height:1.55;overflow-wrap:anywhere}
+#code-map-canvas .ac-symbol{font:12px/1.5 var(--code);color:var(--slate);overflow-wrap:anywhere}
+#code-map-canvas .ac-bottom{width:100%;gap:4px;font-size:12px;color:var(--slate);flex-wrap:wrap;margin-top:1px}
+#code-map-canvas .ac-bottom>svg{width:13px;height:13px}
+#code-map-canvas .ac-foot{justify-content:flex-start;flex-wrap:wrap;gap:5px 15px;padding:10px 16px;font-size:12px;color:var(--slate)}
+#code-map-canvas .ac-depth{margin-left:auto}
+#code-map-canvas .ac-detail{max-width:820px;padding:20px;margin:auto}
+#code-map-canvas .ac-detail>article{padding:19px;background:var(--box);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 5px var(--shadow)}
+#code-map-canvas .ac-detail h2{color:var(--ink);font:650 18px/1.45 var(--font);margin:0 0 10px;overflow-wrap:anywhere}
+#code-map-canvas .ac-text{font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+#code-map-canvas .ac-path{font:12px/1.5 var(--code);color:var(--slate);overflow-wrap:anywhere;margin:9px 0 4px;display:block}
+#code-map-canvas pre{font:12px/1.6 var(--code);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);padding:10px;border-radius:8px;margin:4px 0}
+#code-map-canvas details{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+#code-map-canvas summary{font-size:13px;color:var(--ocean);font-weight:550;padding:4px 0}
+#code-map-canvas .ac-sib{margin-top:14px;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--slate)}
+#code-map-canvas .ac-sib button{border:1px solid var(--line);border-radius:7px;background:var(--box);padding:5px 9px;color:var(--ink)}
+@container cc (min-width:850px){
+ #code-map-canvas .ac-tile{padding:15px 17px;gap:8px}
+ #code-map-canvas .ac-desc{font-size:13px}
+ #code-map-canvas .ac-title strong{font-size:16px}
+ #code-map-canvas .ac-map{padding-block:30px}
+ #code-map-canvas .ac-side{gap:21px}
+}
+@container cc (max-width:610px){
+ #code-map-canvas .ac-map{grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 30px;padding:17px 10px;min-height:0;align-items:start}
+ #code-map-canvas .ac-side{gap:13px}
+ #code-map-canvas .ac-left{grid-column:1;grid-row:2}
+ #code-map-canvas .ac-right{grid-column:2;grid-row:2}
+ #code-map-canvas .ac-hub{grid-row:1;grid-column:1/-1;justify-self:center;flex-direction:row;gap:8px;border-radius:12px;padding:11px 16px;flex-wrap:wrap;justify-content:center}
+ #code-map-canvas .ac-hub h2{font-size:16px}
+ #code-map-canvas .ac-hub svg{margin:0;width:18px;height:18px}
+ #code-map-canvas .ac-detail{padding:13px}
+ #code-map-canvas .ac-detail>article{padding:14px}
+ #code-map-canvas .ac-tile{padding:10px;gap:5px}
+ #code-map-canvas .ac-title{gap:5px}
+ #code-map-canvas .ac-bottom{font-size:11px}
+ #code-map-canvas .ac-title strong{font-size:14px}
+ #code-map-canvas .ac-bar{padding:2px 9px 8px}
+}
+@container cc (max-width:435px){
+ #code-map-canvas .ac-title{flex-wrap:wrap;gap:5px}
+ #code-map-canvas .ac-title strong{order:3;width:100%}
+ #code-map-canvas .ac-top{padding:11px 12px 6px;gap:7px 12px}
+ #code-map-canvas .ac-hashes{font-size:11px}
+ #code-map-canvas .ac-id{font-size:15px}
+ #code-map-canvas .ac-map{column-gap:23px;padding-inline:8px}
+ #code-map-canvas .ac-bottom>svg{display:none}
+ #code-map-canvas .ac-tile{padding:9px}
+ #code-map-canvas .ac-foot{padding:9px;gap:5px 9px}
+ #code-map-canvas .ac-crumbs{font-size:12px}
+ #code-map-canvas .ac-jump{font-size:12px;padding:5px 7px}
+ #code-map-canvas .ac-desc{font-size:12px}
+}
+@media(pointer:coarse){
+ #code-map-canvas .ac-crumbs button,#code-map-canvas .ac-jump,#code-map-canvas .ac-sib button,#code-map-canvas summary{min-height:44px;min-width:44px;justify-content:center}
+}
+#code-map-canvas .ac-ref{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--slate)}
+#code-map-canvas .ac-ref[hidden]{display:none}
+#code-map-canvas .ac-ref button{padding:5px 9px;border-radius:8px;display:inline-flex;align-items:center;gap:4px;background:var(--moss);color:var(--greenish);font-weight:500}
+#code-map-canvas .ac-ref button:hover{box-shadow:0 0 0 1px var(--greenish) inset}
+#code-map-canvas .ac-ref button svg{width:13px;height:13px}
+#code-map-canvas .ac-tile.base .ac-icon{color:var(--greenish);background:var(--moss)}
+#code-map-canvas .ac-tile.base{border-color:color-mix(in srgb,var(--greenish) 50%,var(--box))}
+#code-map-canvas .ac-tile.base:hover{border-color:var(--greenish)}
+#code-map-canvas .ac-tile.base .ac-bottom{color:var(--greenish)}
+#code-map-canvas .ac-detail h2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#code-map-canvas .ac-smallmark{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;white-space:normal}
+#code-map-canvas .ac-smallmark i{width:9px;height:9px;border-radius:3px;background:var(--ocean)}
+#code-map-canvas .ac-smallmark i.sh{background:var(--greenish)}
+#code-map-canvas .ac-source-title{margin-top:14px;color:var(--slate);font-size:12px}
+#code-map-canvas .ac-paper .ac-map .ac-symbol{font-size:12px}
+#code-map-canvas .ac-detail article{min-width:0}
+#code-map-canvas .ac-sib button:hover{background:var(--sky);color:var(--ocean)}
+#code-map-canvas .ac-hub{max-width:100%;min-width:0}
+#code-map-canvas .ac-hub.shared{background:var(--greenish);color:var(--box)}
+#code-map-canvas .ac-foot{gap:6px 15px}
+#code-map-canvas .ac-top{padding-right:82px}
+#code-map-canvas .ac-jump{display:flex;gap:6px}
+#code-map-canvas .ac-bar{padding-top:6px}
+@container cc (max-width:440px){
+#code-map-canvas .ac-map .ac-desc{display:block;overflow:visible}
+#code-map-canvas .ac-foot{padding:10px 12px}
+#code-map-canvas .ac-title strong{font-size:14px}
+#code-map-canvas .ac-crumbs{flex:1 1 100%}
+#code-map-canvas .ac-jump{margin-left:4px}
+#code-map-canvas .ac-tile .ac-bottom{font-size:11px}
+#code-map-canvas .ac-top{column-gap:10px}
+}
+@media(pointer:coarse){#code-map-canvas .ac-ref button{min-height:44px}}
+#code-map-canvas .ac-overview{padding:16px;display:grid;gap:16px}
+#code-map-canvas .ac-zone{display:grid;gap:8px;min-width:0}
+#code-map-canvas .ac-caption{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;flex-wrap:wrap}
+#code-map-canvas .ac-caption span{font-size:12px;color:var(--slate);font-weight:400}
+#code-map-canvas .ac-zone-grid{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#code-map-canvas .ac-zone-grid.ac-shared{grid-template-columns:repeat(2,minmax(0,1fr))}
+#code-map-canvas .ac-overview .ac-tile{justify-content:flex-start;gap:5px;padding:11px 12px}
+#code-map-canvas .ac-overview .ac-bottom{margin-top:auto;padding-top:2px}
+#code-map-canvas .ac-overview .ac-tile .ac-title{gap:6px}
+#code-map-canvas .ac-overview .ac-tile .ac-title strong{font-size:14px}
+#code-map-canvas .ac-overview .ac-tile.base{background:color-mix(in srgb,var(--moss) 40%,var(--box))}
+#code-map-canvas .ac-launch{display:flex;gap:6px;align-items:center;color:var(--slate);flex-wrap:wrap}
+#code-map-canvas .ac-launch button{flex:1 1 100px}
+#code-map-canvas .ac-launch>svg{width:16px;height:16px}
+#code-map-canvas .ac-launch button{display:grid;gap:2px;border-radius:10px;padding:9px 6px;align-content:center;text-align:center;color:var(--ink);background:var(--box);border:1px solid var(--line);min-width:0}
+#code-map-canvas .ac-launch button:hover{border-color:var(--greenish);background:var(--moss)}
+#code-map-canvas .ac-launch strong{font-weight:550;font-size:13px}
+#code-map-canvas .ac-launch small,#code-map-canvas .ac-chain small{font:12px/1.5 var(--code);color:var(--slate);overflow-wrap:anywhere}
+#code-map-canvas .ac-chain{display:grid;gap:6px;padding:17px;max-width:590px;margin:auto}
+#code-map-canvas .ac-chain .ac-tile{align-items:center;justify-content:flex-start;flex-direction:row;gap:12px}
+#code-map-canvas .ac-chain .ac-tile>span:nth-child(2){flex:1;min-width:0;display:grid;gap:2px}
+#code-map-canvas .ac-chain .ac-tile>span:first-child{min-width:28px;font:500 13px var(--code)}
+#code-map-canvas .ac-chain .ac-tile>svg{color:var(--slate)}
+#code-map-canvas .ac-chain>svg{justify-self:center;color:var(--ocean)}
+#code-map-canvas .ac-jump{background:var(--sky);color:var(--ocean)}
+#code-map-canvas .ac-jump:hover{box-shadow:inset 0 0 0 1px var(--ocean)}
+#code-map-canvas .ac-map .ac-desc{display:block;overflow:visible}
+#code-map-canvas .ac-chain strong{font-weight:600;overflow-wrap:anywhere}
+@container cc (max-width:600px){
+#code-map-canvas .ac-overview{padding:12px 10px;gap:13px}
+#code-map-canvas .ac-zone-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#code-map-canvas .ac-overview .ac-tile{padding:9px}
+#code-map-canvas .ac-launch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#code-map-canvas .ac-launch>:nth-child(4n){display:none}
+#code-map-canvas .ac-launch small{font-size:11px}
+#code-map-canvas .ac-launch button{padding-inline:3px}
+#code-map-canvas .ac-chain{padding:12px}
+}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('code-map-canvas');
+const {tree, startup, flow, related, version, revision, counts} = __CODE_MAP_DATA__;
+const find = selector => root.querySelector(selector);
+const board = find('.ac-paper'), crumbs = find('.ac-crumbs'), jump = find('.ac-jump');
+const ref = find('.ac-ref'), status = find('.ac-depth');
+find('.ac-name').textContent = tree.name + ' · 项目结构';
+find('.ac-version').textContent = version;
+const safe = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const icon = name => '<i data-lucide="' + safe(name) + '" aria-hidden="true"></i>';
+const nodes = new Map(), names = new Map(), links = new Map();
+function index(item, parent, id) {
+  item.id = id;
+  item.parent = parent;
+  item.shared ||= parent?.shared;
+  nodes.set(id, item);
+  names.set(item.name, names.has(item.name) ? null : item);
+  item.children?.forEach((child, i) => index(child, item, id + '-' + i));
+}
+index(tree, null, 'root');
+if (startup) index(startup, tree, 'start');
+if (flow) index(flow, tree, 'flow');
+for (const [name, targets] of Object.entries(related)) {
+  const origin = names.get(name);
+  for (const dest of targets.map(t => names.get(t))) {
+    if (!origin || !dest) continue;
+    for (const [a,b] of [[origin,dest],[dest,origin]]) {
+      if (!links.has(a)) links.set(a, new Set());
+      links.get(a).add(b);
+    }
+  }
+}
+let current = tree, history = [];
+function trail(item) {
+  const path = [];
+  for (; item; item = item.parent) path.unshift(item);
+  return path;
+}
+function button(item, body, css = '', aria = '') {
+  return '<button type="button" data-go="' + item.id + '" class="cursor-interaction ' + css + '"' +
+    (aria ? ' aria-label="' + safe(aria) + '"' : '') + '>' + body + '</button>';
+}
+function tile(item) {
+  const children = item.children;
+  const description = item.role || item.label || children?.slice(0,3).map(x => x.name).join('、') || '源码待核实';
+  const label = children ? children.length + (item.parent === tree ? ' 个分组' : ' 个子项') :
+    (item.groupOnly ? '查看分组入口' : '查看源码');
+  const body = '<span class="ac-title"><span class="ac-icon">' + icon(item.icon || (children ? 'layers' : 'braces')) +
+    '</span><strong>' + safe(item.name) + '</strong>' + icon('chevron-right') + '</span>' +
+    '<span class="' + (!item.role && item.label ? 'ac-symbol' : 'ac-desc') + '">' + safe(description) + '</span>' +
+    '<span class="ac-bottom">' + icon(children ? 'layers' : 'code-xml') + label + '</span>';
+  return button(item, body, 'ac-tile' + (item.shared ? ' base' : ''), item.name + '，' + label);
+}
+function overview() {
+  const row = (title, hint, body, css) => body ? '<section class="ac-zone"><div class="ac-caption">' + title +
+    '<span>' + safe(hint) + '</span></div><div class="' + css + '">' + body + '</div></section>' : '';
+  const stages = startup?.children.map(x => button(x, '<strong>' + safe(x.name) + '</strong><small>' +
+    safe(x.label) + '</small>', '', x.name + '，' + x.label)).join(icon('arrow-right'));
+  return '<div class="ac-overview">' + row('应用入口','启动与页面组装',stages,'ac-launch') +
+    row('业务功能',tree.role || '',tree.children.filter(x => !x.shared).map(tile).join(''),'ac-zone-grid') +
+    row('共享与底层','多个业务模块共用',tree.children.filter(x => x.shared).map(tile).join(''),'ac-zone-grid ac-shared') + '</div>';
+}
+function branches(item) {
+  if (item === tree) return overview();
+  if (item === flow) {
+    return '<div class="ac-chain">' + item.children.map((x,i) => button(x,
+      '<span class="ac-icon">' + String(i+1).padStart(2,'0') + '</span><span><strong>' + safe(x.name) +
+      '</strong><small>' + safe(x.label) + '</small></span>' + icon('chevron-right'),
+      'ac-tile' + (x.shared ? ' base' : ''))).join(icon('arrow-down')) + '</div>';
+  }
+  const side = (css, parity) => '<div class="ac-side ' + css + '">' +
+    item.children.filter((_,i) => i%2 === parity).map(tile).join('') + '</div>';
+  return '<div class="ac-map"><svg aria-hidden="true" class="ac-edges"></svg><div class="ac-hub' +
+    (item.shared ? ' shared' : '') + '">' + icon(item.icon || 'layers') + '<h2>' + safe(item.name) +
+    '</h2><small>' + item.children.length + ' 个子项</small></div>' + side('ac-left',0) + side('ac-right',1) + '</div>';
+}
+function draw() {
+  const svg = find('.ac-edges');
+  if (!svg) return;
+  const base = svg.getBoundingClientRect(), hub = find('.ac-hub').getBoundingClientRect();
+  const mx = hub.left + hub.width/2 - base.left, my = hub.top + hub.height/2 - base.top;
+  const paths = [];
+  for (const block of root.querySelectorAll('.ac-tile')) {
+    const r = block.getBoundingClientRect(), left = !!block.closest('.ac-left'), sign = left ? -1 : 1;
+    const x = (left ? r.right : r.left) - base.left, y = r.top + r.height/2 - base.top;
+    const sx = mx + sign*hub.width/2, delta = (x-sx)*.57;
+    const stroke = block.classList.contains('base') ? 'var(--greenish)' : 'var(--branch)';
+    const d = base.width <= 610 ? 'M'+mx+' '+my+' V'+(y-7)+' Q'+mx+' '+y+' '+(mx+sign*7)+' '+y+' H'+x :
+      'M'+sx+' '+my+' C'+(sx+delta)+' '+my+' '+(x-delta)+' '+y+' '+x+' '+y;
+    paths.push('<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="1.5"/>' +
+      '<circle cx="'+(x-sign*2)+'" cy="'+y+'" r="3" fill="'+stroke+'"/>');
+  }
+  svg.innerHTML = paths.join('');
+}
+function detail(item) {
+  const sources = item.groupOnly ? item.parent.groupSources : item.sources;
+  const title = item.groupOnly ? '分组入口 · 此功能尚未单独定位' : '源码快照 · ' + revision;
+  const body = sources.map(([path,line,lines]) => '<div class="ac-path">' + safe(path) +
+    (line ? ' · L' + line : '') + '</div>' + (lines.length ?
+      '<pre>' + safe(lines.join(String.fromCharCode(10))) + '</pre>' : '')).join('');
+  const siblings = item.parent.children.filter(x => x !== item).map(x => button(x,safe(x.name))).join('');
+  return '<div class="ac-detail"><article><h2>' + safe(item.name) + '</h2><div class="ac-text">' +
+    safe(item.role || item.label || '') + '</div><div class="ac-source-title">' + safe(title) + '</div>' +
+    (body || '源码待核实') + '</article>' + (siblings ? '<div class="ac-sib"><span>' +
+    (item.parent === flow ? '其他步骤' : '同层功能') + '</span>' + siblings + '</div>' : '') + '</div>';
+}
+function paint(keyboard = false) {
+  const path = trail(current), back = history.at(-1) || current.parent;
+  crumbs.innerHTML = (back ? button(back,icon('arrow-left'),'ac-back','返回' + back.name) : '') +
+    path.map(x => x === current ? '<span class="ac-current" aria-current="page">' +
+      safe(x === tree ? '功能总览' : x.name) + '</span>' : button(x,safe(x === tree ? '总览' : x.name))).join(icon('chevron-right'));
+  jump.hidden = current === tree && !flow;
+  jump.innerHTML = current === tree && flow ? icon('route') + safe(flow.name) : icon('layout-grid') + '全部模块';
+  board.innerHTML = current.children ? branches(current) : detail(current);
+  const owner = path.slice().reverse().find(x => links.has(x));
+  ref.hidden = !owner;
+  ref.innerHTML = owner ? '<span>' + safe(owner === current ? '关联模块' : owner.name + ' · 关联模块') +
+    '</span>' + [...links.get(owner)].map(x => button(x,icon('arrow-up-right') + safe(x.name))).join('') : '';
+  status.textContent = current === tree ? counts : current === flow ? flow.role :
+    current.children ? '第 ' + path.length + ' 层 · ' + current.children.length + ' 个子项' : '源码定位';
+  window.lucide?.createIcons({attrs:{width:16,height:16}});
+  draw();
+  if (keyboard) (find('.ac-tile') || find('.ac-back'))?.focus({preventScroll:true});
+}
+root.addEventListener('click', e => {
+  const el = e.target.closest('button');
+  if (!el) return;
+  const next = el === jump ? (current === tree ? flow : tree) : nodes.get(el.dataset.go);
+  if (!next || next === current) return;
+  if (next === tree) history = [];
+  else if (el.classList.contains('ac-back')) history.pop();
+  else if (trail(current).includes(next)) history = trail(next).slice(0,-1);
+  else history = history.concat(current).slice(-14);
+  current = next;
+  paint(e.detail === 0);
+  window.openai?.setWidgetState?.({
+    modelContent:{版本:revision,路径:trail(current).map(x => x.name)},
+    privateContent:{path:trail(current).map(x => x.name),history:history.map(x => x.id),revision}
+  })?.catch(() => {});
+});
+function restore(state) {
+  const saved = state?.privateContent;
+  current = tree;
+  history = [];
+  if (saved?.revision === revision && Array.isArray(saved.path) && saved.path[0] === tree.name) {
+    for (const name of saved.path.slice(1)) {
+      const options = current === tree ? [...tree.children, startup, flow] : current.children || [];
+      const child = options.find(x => x?.name === name);
+      if (!child) break;
+      current = child;
+    }
+    if (Array.isArray(saved.history)) history = saved.history.slice(-14).map(k => nodes.get(k)).filter(Boolean);
+  }
+  paint();
+}
+restore(window.openai?.widgetState);
+window.addEventListener('openai:set_globals', e => {
+  const globals = e.detail?.globals;
+  if (globals && 'widgetState' in globals) restore(globals.widgetState);
+});
+new ResizeObserver(draw).observe(board);
+})();
+</script>
