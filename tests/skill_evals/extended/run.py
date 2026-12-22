@@ -24,9 +24,8 @@ sys.path.insert(0, str(HERE.parent))
 import bench
 import flutter_checks as fc
 from extended import lab, trackers
-from extended.cases import I04_DIAGNOSTICS
+from extended.cases import I04_DIAGNOSTICS, MAP
 
-MAP = "docs/FEATURE_CODE_MAP.md"
 SOURCES = {
     **trackers.SOURCES,
     "Q21": "lib/pages/input_alert/input_alert_view_model.dart",
@@ -151,93 +150,92 @@ def verify(out, workers=3):
     print(out/"review.json")
 
 
-def cell_items(cell):
-    parts = [s.strip() for s in re.split("[、，,]", cell)]
-    return [s[1:-1] if s.startswith("`") and s.endswith("`") else s for s in parts]
+def template_declarations(code):
+    # 评测样本已用 dart format 排版。只收集顶层声明和类型的直接成员。
+    names = set()
+    owner = None
+    for line in code.splitlines():
+        kind = re.match(r"(?:(?:final|abstract|sealed|base|interface) )*"
+                        r"(?:class|enum|mixin|extension) +([A-Za-z_]\w*)\b", line)
+        if kind:
+            names.add(kind[1])
+            owner = None if line.endswith("}") else kind[1]
+        elif line.startswith("}"):
+            owner = None
+        else:
+            member = re.match(r"^(?:  )?(?:(?:final|const|static) +)*"
+                              r"(?:void|[A-Z]\w*(?:<[^>]+>)?\??) +(?:get +)?([A-Za-z_]\w*)\b", line)
+            if member:
+                names.add(member[1])
+                if owner and line.startswith("  "):
+                    names.add(f"{owner}.{member[1]}")
+    return names
 
 
-def valid_entry(work, entry, symbols):
-    paths, anchors = cell_items(entry), cell_items(symbols)
-    if not (1 <= len(set(paths)) == len(paths) <= 3 and 2 <= len(set(anchors)) == len(anchors) <= 5):
+def valid_entry(work, entries):
+    # 每个锚点都必须在对应文件中声明，不能靠同组其他文件或调用点通过。
+    if not isinstance(entries, dict) or not entries:
         return False
-    if not all(re.fullmatch(r"lib/(?:[\w-]+/)*[\w-]+\.dart", p) and (work/p).is_file() for p in paths):
-        return False
-    if not all(re.fullmatch(r"[A-Za-z_]\w*", a) for a in anchors):
-        return False
-    # 只在本行入口定位声明。排除注释、调用处和其他功能中的同名字符串。
-    code = "\n".join((work/p).read_text() for p in paths)
-    declarations = set(re.findall(
-        r"^\s*(?:(?:final |abstract |sealed |base |interface )*(?:class|enum|mixin|extension)\s+"
-        r"|(?:(?:final|const|static)\s+)*(?:void|[A-Z]\w*(?:<[^>\n]+>)?\??)\s+(?:get\s+)?)"
-        r"([A-Za-z_]\w*)\b", code, re.M))
-    # 模板允许路由锚点指向单独登记的 AppPage，但路由必须属于本行页面。
-    for anchor in anchors:
-        if not anchor.endswith("AppPage"):
-            if anchor not in declarations:
+    for path, symbols in entries.items():
+        if not re.fullmatch(r"lib/(?:[\w-]+/)*[\w-]+\.dart", path) or not (work/path).is_file():
+            return False
+        code = (work/path).read_text()
+        declarations = template_declarations(code)
+        if not isinstance(symbols, list) or not symbols or len(symbols) != len(set(symbols)):
+            return False
+        for symbol in symbols:
+            if symbol not in declarations:
                 return False
-            continue
-        page = anchor.removesuffix("AppPage") + "Page"
-        routes = work/"lib/navigation/app_page.dart"
-        if page not in declarations or not routes.is_file():
-            return False
-        route = re.search(rf"\bclass {anchor} extends AppPage\b.*?^}}", routes.read_text(), re.M | re.S)
-        if not route or not re.search(rf"\b{page}\(", route.group()):
-            return False
+            if symbol.endswith("AppPage"):
+                page = symbol.removesuffix("AppPage") + "Page"
+                route = re.search(rf"\bclass {symbol} extends AppPage\b.*?^}}", code, re.M | re.S)
+                if not route or not re.search(rf"\b{page}\(", route.group()):
+                    return False
+                if not any(page in anchors for anchors in entries.values()):
+                    return False
     return True
 
 
 def map_checks(key, base, work, checks):
-    if not (work / MAP).is_file():
-        add(checks, "map_present", False)
-        return
-    before, after = [(root/MAP).read_text().splitlines() for root in (base, work)]
-    start = before.index("|---|---|---|", before.index("## 功能索引")) + 1
-    add(checks, "header_and_global_entries", before[:start] == after[:start])
-    original, updated = before[start:], after[start:]
+    def groups(design, module):
+        return next(m["groups"] for m in design["modules"] if m["name"] == module)
 
-    def cells(line):
-        return [s.strip() for s in line[1:-1].split("|")]
-
-    add(checks, "table", updated and all(line.startswith("|") and line.endswith("|")
-        and len(cells(line)) == 3 and all(cells(line)) for line in updated))
-    if not checks[-1]["passed"]:
-        return
-    old, new = [list(map(cells, lines)) for lines in (original, updated)]
-    if key == "D01":
-        add(checks, "obsolete_removed", all(x not in "\n".join(after) for x in
-            ("lib/old/toast_layer.dart", "LegacyToastHost", "RewardsShop", "redeemPoints", "lib/rewards/shop.dart")))
-        retained = [row for row in old if "Rewards" not in row[0]]
-        add(checks, "retained_features", len(new) == len(retained) and all(
-            any(name == a and (name == "短消息 / Toast" or cell_items(entry) == cell_items(b))
-                for a, b, _ in new) for name, entry, _ in retained))
-        inspected = new
-        add(checks, "toast", any(a == "短消息 / Toast" and "lib/widgets/app_toast.dart" in cell_items(b)
-            and "AppToastController" in cell_items(c) for a, b, c in new))
-    else:
-        # 仅检查新增或修改行的真实性。其余行即使故意留有坏入口，也必须逐行保留。
-        inspected = [cells(line) for line in updated if line not in original]
-        if key == "D05":
-            index = next(i for i, row in enumerate(old) if "Action Sheet" in row[0])
-            local = (len(updated) == len(original) and original[:index] == updated[:index]
-                     and original[index+1:] == updated[index+1:])
-            add(checks, "alias", any(all(s in a for s in ("弹出菜单", "操作菜单", "Action Sheet"))
-                and [b, c] == old[index][1:] for a, b, c in inspected))
+    try:
+        before, after = [bench.read(root/MAP) for root in (base, work)]
+        if key == "D01":
+            # 样本只过期了短消息和积分兑换。保留其他模块、有效别名与全局入口。
+            services = groups(before, "数据与服务")
+            services[:] = [g for g in services if g["name"] != "积分兑换"]
+            toast = next(g for g in groups(before, "界面反馈") if g["name"] == "短消息")
+            del toast["entries"]["lib/old/toast_layer.dart"]
+            toast["entries"]["lib/widgets/app_toast.dart"] = ["AppToastController"]
+            inspected = [g for m in after["modules"] for g in m["groups"]]
+        elif key == "D05":
+            group = next(g for g in groups(after, "界面反馈") if g["name"] == "操作菜单")
+            group["aliases"].remove("弹出菜单")
+            inspected = [group]
         else:
-            local = [line for line in updated if line in original] == original
-            name, alias, paths, symbols = {
-                "D02": ("Loading", "全局加载", {"lib/widgets/app_loading_dialog.dart", "lib/mvvm/loading_tracker.dart"},
-                        {"AppLoadingDialogController", "LoadingTracker"}),
-                "D04": ("Sample UI", "产品预览示例", {
-                    "lib/product_preview/pages/sample_product/sample_product_page.dart",
-                    "lib/product_preview/pages/sample_product/sample_product_view_model.dart"},
-                        {"SampleProductPage", "SampleProductViewModel"}),
+            module, name, alias, required = {
+                "D02": ("界面反馈", "全局加载", "Loading", {
+                    "lib/widgets/app_loading_dialog.dart": "AppLoadingDialogController",
+                    "lib/mvvm/loading_tracker.dart": "LoadingTracker"}),
+                "D04": ("首页与预览", "产品预览示例", "Sample UI", {
+                    "lib/product_preview/pages/sample_product/sample_product_page.dart": "SampleProductPage",
+                    "lib/product_preview/pages/sample_product/sample_product_view_model.dart": "SampleProductViewModel"}),
             }[key]
-            add(checks, "loading" if key == "D02" else "preview", any(
-                name in a and alias in a and paths.issubset(cell_items(b)) and symbols.issubset(cell_items(c))
-                for a, b, c in inspected))
-        add(checks, "local_change", len(inspected) == 1 and local)
-    for name, entry, symbols in inspected:
-        add(checks, "paths_and_symbols", valid_entry(work, entry, symbols), name)
+            siblings = groups(after, module)
+            group = next(g for g in siblings if {name, alias} <= {g["name"], *g.get("aliases", [])})
+            siblings.remove(group)
+            add(checks, "required_entries", all(
+                any(anchor.partition(".")[0] == symbol for anchor in group["entries"].get(path, []))
+                for path, symbol in required.items()))
+            inspected = [group]
+        # 抵消本题要求的变化后，结构和内容必须一致。其他故意失效的条目保持原样。
+        add(checks, "requested_changes_only", before == after)
+        for group in inspected:
+            add(checks, "paths_and_symbols", valid_entry(work, group["entries"]), group["name"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration):
+        add(checks, "valid_map_and_requested_group", False)
 
 
 def lab_checks(key, work, checks):

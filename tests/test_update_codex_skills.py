@@ -293,6 +293,32 @@ class UpdateCodexSkillsTests(unittest.TestCase):
         self.assertEqual(manifest["managedSkills"], ["main-only-skill", "shared-skill"])
         self.assertRegex(manifest["installedAt"], r"^\d{4}-\d{2}-\d{2}T.*Z$")
 
+    def test_code_map_upgrade_preserves_project_maps_and_instructions(self) -> None:
+        target = self.target_with_sentinel()
+        skills = target / updater.TARGET_SKILLS_PATH
+        write_target_skill(skills, "feature-code-map", "old")
+        manifest = target / updater.MANIFEST_PATH
+        manifest.write_text(json.dumps({"managedSkills": ["feature-code-map"]}))
+        files = {
+            "AGENTS.md": "Local instructions",
+            "docs/FEATURE_CODE_MAP.md": "Legacy map",
+            "docs/code-map/modules.json": '{"name":"Local map"}',
+            ".gitignore": "/.code-map/",
+        }
+        for path, text in files.items():
+            (target / path).parent.mkdir(parents=True, exist_ok=True)
+            (target / path).write_text(text)
+
+        updater.install_source(target, updater.inspect_source(ROOT), "main")
+
+        self.assertFalse((skills / "feature-code-map").exists())
+        self.assertEqual(snapshot(skills / "code-map"), snapshot(ROOT / "project-skills/code-map"))
+        names = json.loads(manifest.read_text())["managedSkills"]
+        self.assertIn("code-map", names)
+        self.assertNotIn("feature-code-map", names)
+        for path, text in files.items():
+            self.assertEqual((target / path).read_text(), text)
+
     def test_invalid_shared_reference_does_not_modify_target(self) -> None:
         shared = self.repository / "project-skills/shared-references/architecture-responsibilities.md"
         shared.unlink()

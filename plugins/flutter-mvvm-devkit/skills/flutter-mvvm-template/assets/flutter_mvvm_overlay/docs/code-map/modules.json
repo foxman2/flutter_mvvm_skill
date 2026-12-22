@@ -1,0 +1,134 @@
+{
+  "name": "{{project_name}}",
+  "entryPoints": {
+    "应用启动": ["lib/main.dart"],
+    "应用配置": ["lib/app.dart"],
+    "依赖装配": ["lib/app_container.dart"],
+    "页面路由": ["lib/navigation/app_page.dart"],
+    "路由解析": ["lib/navigation/app_route_parser.dart"],
+    "导航执行": ["lib/navigation/app_navigator.dart"],
+    "本地化文案": ["lib/l10n/app_en.arb"]
+  },
+  "modules": [
+    {
+      "name": "首页与预览",
+      "role": "从首页进入各类示例并浏览产品预览",
+      "groups": [
+        {
+          "name": "首页",
+          "role": "进入产品预览和交互示例",
+          "aliases": ["示例入口"],
+          "entries": {
+            "lib/pages/home/home_page.dart": ["HomePage"],
+            "lib/pages/home/home_view_model.dart": ["HomeViewModel"]
+          }
+        },
+        {
+          "name": "产品预览列表",
+          "role": "读取预览注册表，打开选中的示例",
+          "aliases": ["Product Preview"],
+          "entries": {
+            "lib/product_preview/product_preview_page.dart": ["ProductPreviewPage"],
+            "lib/product_preview/product_preview_registry.dart": ["productPreviewItems"]
+          }
+        },
+        {
+          "name": "产品预览示例",
+          "role": "展示示例页面及其 ViewModel",
+          "aliases": ["Sample UI"],
+          "entries": {
+            "lib/product_preview/pages/sample_product/sample_product_page.dart": ["SampleProductPage"],
+            "lib/product_preview/pages/sample_product/sample_product_view_model.dart": ["SampleProductViewModel"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "界面反馈",
+      "role": "消息、弹窗、菜单和加载状态",
+      "groups": [
+        {
+          "name": "短消息",
+          "role": "显示普通消息和成功提示",
+          "aliases": ["Toast"],
+          "entries": {
+            "lib/widgets/app_toast.dart": ["AppToastController"],
+            "lib/mvvm/base_view_model.dart": ["showNormalMessage", "showSuccessMessage"]
+          }
+        },
+        {
+          "name": "提示弹窗",
+          "role": "展示提示内容和可选操作",
+          "aliases": ["Alert"],
+          "entries": {
+            "lib/pages/alert/alert_page.dart": ["AlertPage"],
+            "lib/pages/alert/alert_view_model.dart": ["AlertViewModel"],
+            "lib/navigation/app_page.dart": ["AlertAppPage"]
+          }
+        },
+        {
+          "name": "输入弹窗",
+          "role": "接收输入并处理提交或取消",
+          "aliases": ["Input Alert"],
+          "entries": {
+            "lib/pages/input_alert/input_alert_page.dart": ["InputAlertPage"],
+            "lib/pages/input_alert/input_alert_view_model.dart": ["InputAlertViewModel"],
+            "lib/navigation/app_page.dart": ["InputAlertAppPage"]
+          }
+        },
+        {
+          "name": "操作菜单",
+          "role": "列出普通、危险和取消操作",
+          "aliases": ["Action Sheet"],
+          "entries": {
+            "lib/pages/action_sheet/action_sheet_page.dart": ["ActionSheetPage"],
+            "lib/pages/action_sheet/action_sheet_view_model.dart": ["ActionSheetViewModel"],
+            "lib/navigation/app_page.dart": ["ActionSheetAppPage"]
+          }
+        },
+        {
+          "name": "底部弹层",
+          "role": "从底部展示内容并配置弹层尺寸",
+          "aliases": ["Bottom Sheet"],
+          "entries": {
+            "lib/pages/home/home_page.dart": ["BottomSheetDemoPage"],
+            "lib/widgets/common_bottom_sheet_container.dart": ["BottomSheetConfig"],
+            "lib/navigation/app_page.dart": ["BottomSheetDemoAppPage"]
+          }
+        },
+        {
+          "name": "全局加载",
+          "role": "按活跃任务计数控制加载提示",
+          "aliases": ["Loading"],
+          "entries": {
+            "lib/widgets/app_loading_dialog.dart": ["AppLoadingDialogController"],
+            "lib/mvvm/loading_tracker.dart": ["LoadingTracker", "trackLoading"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "数据与服务",
+      "role": "接口契约、真实请求、模拟响应和数据模型",
+      "groups": [
+        {
+          "name": "用户资料",
+          "role": "通过真实或模拟接口读取用户资料",
+          "aliases": ["模拟用户接口"],
+          "entries": {
+            "lib/services/api/user_api_service.dart": ["UserApiService", "DioUserApiService"],
+            "lib/services/mock_api/mock_user_api_service.dart": ["MockUserApiService"],
+            "lib/models/user/user_profile.dart": ["UserProfile"]
+          }
+        }
+      ]
+    }
+  ],
+  "related": {
+    "首页": ["产品预览列表", "短消息", "提示弹窗", "输入弹窗", "操作菜单", "底部弹层"]
+  },
+  "scope": ["lib/", "test/", "pubspec.yaml", "l10n.yaml"],
+  "packages": {
+    "package:{{project_name}}/": "lib/"
+  }
+}

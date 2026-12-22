@@ -30,9 +30,9 @@ API_DEV_SKILL_PATH = ROOT / "project-skills/flutter-mvvm-api-dev"
 MARKETPLACE_API_DEV_SKILL_PATH = (
     ROOT / "plugins/flutter-mvvm-devkit/project-skills/flutter-mvvm-api-dev"
 )
-CODE_MAP_SKILL_PATH = ROOT / "project-skills/feature-code-map"
+CODE_MAP_SKILL_PATH = ROOT / "project-skills/code-map"
 MARKETPLACE_CODE_MAP_SKILL_PATH = (
-    ROOT / "plugins/flutter-mvvm-devkit/project-skills/feature-code-map"
+    ROOT / "plugins/flutter-mvvm-devkit/project-skills/code-map"
 )
 CODE_QUALITY_SKILL_PATH = ROOT / "project-skills/code-quality"
 MARKETPLACE_CODE_QUALITY_SKILL_PATH = (
@@ -51,8 +51,8 @@ MARKETPLACE_RETIRED_TEST_SKILL_PATH = (
 )
 CONTRACT_TEST_RANDOMIZATION_SEED = 2
 PROJECT_SKILLS = (
+    "code-map",
     "code-quality",
-    "feature-code-map",
     "flutter-mvvm-api-dev",
     "flutter-mvvm-feature-dev",
     "flutter-mvvm-inspector",
@@ -110,9 +110,11 @@ def directory_snapshot(root: Path) -> dict[str, bytes]:
     }
 
 
-def searchable_text(root: Path) -> str:
+def searchable_text(root: Path, *, exclude: Path | None = None) -> str:
     contents: list[str] = []
     for path in sorted(root.rglob("*")):
+        if path == exclude:
+            continue
         if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
             continue
         try:
@@ -185,15 +187,45 @@ class TemplateGenerationUnitTests(unittest.TestCase):
             directory_snapshot(MARKETPLACE_PM_UI_SKILL_PATH),
         )
 
-    def test_code_map_skill_is_concise_and_matches_marketplace_source(self) -> None:
+    def test_code_map_skill_and_marketplace_include_evidence_guide(self) -> None:
         skill = (CODE_MAP_SKILL_PATH / "SKILL.md").read_text(encoding="utf-8")
-
-        self.assertIn("docs/FEATURE_CODE_MAP.md", skill)
-        self.assertIn("| 功能/别名 | 代码入口 | 检索锚点 |", skill)
+        self.assertIn("name: code-map\n", skill)
+        self.assertNotRegex(searchable_text(CODE_MAP_SKILL_PATH), r"(?i)\b(?:flutter|dart)\b")
+        self.assertIn("docs/code-map/modules.json", skill)
+        self.assertIn("references/evidence.md", skill)
+        self.assertTrue((CODE_MAP_SKILL_PATH / "references/evidence.md").is_file())
+        self.assertIn("$code-map", (CODE_MAP_SKILL_PATH / "agents/openai.yaml").read_text())
         self.assertEqual(
             directory_snapshot(CODE_MAP_SKILL_PATH),
             directory_snapshot(MARKETPLACE_CODE_MAP_SKILL_PATH),
         )
+
+    def test_generated_code_map_uses_project_name_and_real_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            app = Path(temporary)
+            generator.copy_overlay(OVERLAY_PATH, app, {"{{project_name}}": "demo_app"})
+            instructions = (app / "AGENTS.md").read_text()
+            self.assertIn("$code-map", instructions)
+            self.assertIn("docs/code-map/modules.json", instructions)
+            self.assertFalse((app / "docs/FEATURE_CODE_MAP.md").exists())
+            design = json.loads((app / "docs/code-map/modules.json").read_text())
+            self.assertEqual(design["name"], "demo_app")
+            self.assertEqual(design["packages"], {"package:demo_app/": "lib/"})
+            self.assertIn("lib/", design["scope"])
+            for paths in design["entryPoints"].values():
+                for path in paths:
+                    self.assertTrue((app / path).is_file(), path)
+            names = set()
+            for module in design["modules"]:
+                for group in module["groups"]:
+                    names.add(group["name"])
+                    for path, symbols in group["entries"].items():
+                        source = (app / path).read_text()
+                        for symbol in symbols:
+                            self.assertRegex(source, rf"\b{re.escape(symbol)}\b", path)
+            for name, targets in design["related"].items():
+                self.assertIn(name, names)
+                self.assertTrue(set(targets) <= names)
 
     def test_code_quality_skill_is_language_agnostic_and_matches_marketplace_source(
         self,
@@ -257,7 +289,8 @@ class TemplateGenerationUnitTests(unittest.TestCase):
         }
 
         for skill_name, skill_path in skill_paths.items():
-            skill_text = searchable_text(skill_path)
+            # 生成项目的 AGENTS.md 负责选择技能，不属于模板技能自身的指令。
+            skill_text = searchable_text(skill_path, exclude=OVERLAY_PATH / "AGENTS.md")
             for other_skill_name in ALL_SKILL_NAMES:
                 if other_skill_name == skill_name:
                     continue

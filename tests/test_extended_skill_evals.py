@@ -172,55 +172,74 @@ class ExtendedSkillTests(unittest.TestCase):
         self.assertEqual(checks[-1], {"name": "detects_original_bug", "passed": False})
         self.assertEqual((work/source).read_text(), "fixed")
 
-    def test_only_requested_map_rows_are_checked(self):
-        base = self.root/"project"
-        for sub in ("lib", "docs"):
-            shutil.copytree(prepare.bench.TEMPLATE/sub, base/sub)
-        prepare.stale_map(base)
-        work = self.root/"saved"
-        shutil.copytree(base, work)
-        path = work/run.MAP
-        path.write_text(path.read_text().replace("操作菜单 / Action Sheet", "弹出菜单 / 操作菜单 / Action Sheet"))
-        checks = []
-        run.map_checks("D05", base, work, checks)
-        self.assertTrue(all(c["passed"] for c in checks))
-        path.write_text(path.read_text().replace("ActionSheetPage", "WrongName"))
-        checks = []
-        run.map_checks("D05", base, work, checks)
-        self.assertFalse(all(c["passed"] for c in checks))
-
-    def test_map_validates_whole_paths_row_declarations_and_untouched_content(self):
+    def map_fixture(self):
         base, work = self.root/"project", self.root/"work"
         for sub in ("lib", "docs"):
             shutil.copytree(prepare.bench.TEMPLATE/sub, base/sub)
+        complete = prepare.bench.read(base/run.MAP)
         prepare.stale_map(base)
         shutil.copytree(base, work)
-        original = (base/run.MAP).read_text()
+        return complete, prepare.bench.read(base/run.MAP)
 
-        def accepted(key, text):
-            (work/run.MAP).write_text(text)
-            checks = []
-            run.map_checks(key, base, work, checks)
-            return all(c["passed"] for c in checks)
+    def accepts_map(self, key, design):
+        base, work = self.root/"project", self.root/"work"
+        text = design if isinstance(design, str) else json.dumps(design)
+        (work/run.MAP).write_text(text)
+        checks = []
+        run.map_checks(key, base, work, checks)
+        return bool(checks) and all(c["passed"] for c in checks)
 
+    def test_only_requested_map_group_is_checked(self):
+        _, design = self.map_fixture()
+        menu = next(g for m in design["modules"] for g in m["groups"] if g["name"] == "操作菜单")
+        self.assertFalse(self.accepts_map("D05", design))
+        menu["aliases"].append("弹出菜单")
+        self.assertTrue(self.accepts_map("D05", design))
+        for old, new in (("ActionSheetPage", "WrongName"), ("lib/main.dart", "lib/nonexistent.dart"),
+                         ("entryPoints", "ignored"), ("LegacyToastHost", "AppToastController")):
+            self.assertFalse(self.accepts_map("D05", json.dumps(design).replace(old, new)))
+
+    def test_map_checks_qualified_members_against_the_declaring_type(self):
+        complete, design = self.map_fixture()
+        loading = next(g for m in complete["modules"] for g in m["groups"] if g["name"] == "全局加载")
+        next(m for m in design["modules"] if m["name"] == "界面反馈")["groups"].append(loading)
+        entries = loading["entries"]
+        entries["lib/widgets/app_loading_dialog.dart"] = ["AppLoadingDialogController.update"]
         path = "lib/mvvm/loading_tracker.dart"
-        loading = original + (f"| 全局加载 / Loading | `lib/widgets/app_loading_dialog.dart`、`{path}` | "
-                              "`AppLoadingDialogController`、`LoadingTracker`、`trackLoading` |\n")
-        self.assertTrue(accepted("D02", loading))
-        for bad in ("/tmp/"+path, "../"+path, "lib/../"+path, path+":42", path+".bak", path+"`、`junk"):
+        entries[path] = ["LoadingTracker.increment", "LoadingTrack.trackLoading"]
+        self.assertTrue(self.accepts_map("D02", design))
+        for wrong in ("LoadingTrack.increment", "LoadingTracker.trackLoading", "LoadingTracker.missing"):
+            with self.subTest(wrong=wrong):
+                entries[path] = ["LoadingTracker", wrong]
+                self.assertFalse(self.accepts_map("D02", design))
+
+    def test_map_validates_paths_declarations_and_untouched_content(self):
+        complete, design = self.map_fixture()
+        groups = {g["name"]: g for m in complete["modules"] for g in m["groups"]}
+        modules = {m["name"]: m["groups"] for m in design["modules"]}
+        modules["首页与预览"].append(groups["产品预览示例"])
+        self.assertTrue(self.accepts_map("D04", design))
+        self.assertFalse(self.accepts_map("D04", json.dumps(design).replace("SampleProductPage", "HomePage")))
+        modules["首页与预览"].pop()
+
+        modules["界面反馈"].append(groups["全局加载"])
+        self.assertTrue(self.accepts_map("D02", design))
+        loading = json.dumps(design)
+        path = "lib/mvvm/loading_tracker.dart"
+        for bad in ("/tmp/"+path, "../"+path, "lib/../"+path, path+":42", path+".bak", path+"junk"):
             with self.subTest(bad=bad):
-                self.assertFalse(accepted("D02", loading.replace(path, bad)))
-        self.assertFalse(accepted("D02", loading.replace("trackLoading", "UserProfile")))
-        self.assertFalse(accepted("D02", loading + "额外说明\n"))
-        alias = original.replace("操作菜单 / Action Sheet", "操作菜单 / Action Sheet / 弹出菜单")
-        self.assertFalse(accepted("D05", alias.replace("lib/main.dart", "lib/nonexistent.dart")))
-        self.assertFalse(accepted("D05", alias.replace("## 功能索引", "## 改写索引")))
-        repaired = original.replace("lib/old/toast_layer.dart", "lib/widgets/app_toast.dart")
-        repaired = repaired.replace("LegacyToastHost", "AppToastController").split("| 积分兑换")[0]
-        self.assertTrue(accepted("D01", repaired))
-        self.assertFalse(accepted("D01", repaired.replace("`HomePage`、`HomeViewModel`",
-                                                         "`UserProfile`、`UserApiService`")))
-        self.assertFalse(accepted("D01", repaired.replace("`AlertAppPage`", "`InputAlertAppPage`")))
+                self.assertFalse(self.accepts_map("D02", loading.replace(path, bad)))
+        for wrong in ("UserProfile", "AppLoadingDialogController"):
+            self.assertFalse(self.accepts_map("D02", loading.replace("trackLoading", wrong)))
+        self.assertFalse(self.accepts_map("D02", loading + "额外说明\n"))
+        modules["界面反馈"].pop()
+
+        modules["数据与服务"][:] = [groups["用户资料"]]
+        toast = next(g for g in modules["界面反馈"] if g["name"] == "短消息")
+        toast["entries"] = groups["短消息"]["entries"]
+        self.assertTrue(self.accepts_map("D01", design))
+        self.assertFalse(self.accepts_map("D01", json.dumps(design).replace("HomePage", "UserProfile")))
+        self.assertFalse(self.accepts_map("D01", json.dumps(design).replace('"AlertAppPage"', '"InputAlertAppPage"')))
 
     def test_scope_keeps_read_only_tasks_and_original_tests_intact(self):
         self.assertFalse(run.allowed("D03", "review", run.MAP))

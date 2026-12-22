@@ -1,6 +1,7 @@
 """创建隔离任务。传入默认模板完整生成的项目，运行方式见同目录 run.py。"""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import random
 import secrets
@@ -11,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import bench
 from extended import trackers
-from extended.cases import BANKS, SKILLS, TRIALS
+from extended.cases import BANKS, MAP, SKILLS, TRIALS
 
 LAB_TASK = (
     "每题独立。若提供 rules，使用其中的技能和按需参考。请真实执行本轮可做的操作。"
@@ -25,13 +26,18 @@ LAB_TASK = (
 
 
 def stale_map(project):
-    target = project / "docs/FEATURE_CODE_MAP.md"
-    rows = target.read_text(encoding="utf-8").splitlines()
-    rows = [s for s in rows if not s.startswith("| 产品预览示例")]
-    text = "\n".join(rows).replace("lib/widgets/app_toast.dart", "lib/old/toast_layer.dart")
+    target = project / MAP
+    design = bench.read(target)
+    for module in design["modules"]:
+        groups = module["groups"]
+        groups[:] = [g for g in groups if g["name"] not in ("产品预览示例", "全局加载")]
+        if module["name"] == "数据与服务":
+            groups.append({"name": "积分兑换", "aliases": ["Rewards"], "role": "用积分兑换商品",
+                           "entries": {"lib/rewards/shop.dart": ["RewardsShop", "redeemPoints"]}})
+    text = json.dumps(design, ensure_ascii=False, indent=2)
+    text = text.replace("lib/widgets/app_toast.dart", "lib/old/toast_layer.dart")
     text = text.replace("AppToastController", "LegacyToastHost")
-    text += "\n| 积分兑换 / Rewards | `lib/rewards/shop.dart` | `RewardsShop`、`redeemPoints` |\n"
-    target.write_text(text, encoding="utf-8")
+    target.write_text(text + "\n", encoding="utf-8")
 
 
 def prepare(dest, group, app, rounds=1):
