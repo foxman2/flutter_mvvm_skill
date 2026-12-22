@@ -256,6 +256,28 @@ assert.match(board(), /源码快照/);
             with self.subTest(item=item), self.assertRaises(subprocess.CalledProcessError):
                 self.render("--diff", "-", spec={"changes": [{"title": "Test", "files": [item]}]})
 
+    def test_utf8_chinese_stdin_selection_works_in_isolated_mode(self):
+        self.write("docs/code-map/modules.json", json.dumps({
+            "name": "示例", "scope": ["lib/"],
+            "modules": [{"name": "客户端", "groups": [
+                {"name": "设置页", "entries": {"lib/task": []}},
+            ]}],
+        }, ensure_ascii=False))
+        self.git("commit", "-qam", "chinese map")
+        self.write("lib/task", "updated\n")
+        out = self.root.parent / "out-utf8.html"
+        out.unlink(missing_ok=True)
+        payload = json.dumps({
+            "changes": [{"feature": ["客户端", "设置页"], "summary": "导出日志", "files": ["lib/task"]}],
+        }, ensure_ascii=False).encode("utf-8")
+        subprocess.run([sys.executable, "-I", str(RENDER), str(out), "--diff", "-"],
+                       cwd=self.root, input=payload, capture_output=True, check=True)
+        html = out.read_text(encoding="utf-8")
+        data = json.loads(next(line for line in html.splitlines() if line.startswith("const {tree,")).split(" = ", 1)[1][:-1])
+        node = data["tree"]["children"][0]["children"][0]
+        self.assertEqual(node["role"], "导出日志")
+        self.assertEqual(node["comparison"]["files"][0]["path"], "lib/task")
+
 
 if __name__ == "__main__":
     unittest.main()
