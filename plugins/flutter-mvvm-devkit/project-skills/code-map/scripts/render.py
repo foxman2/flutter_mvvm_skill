@@ -55,9 +55,10 @@ def snapshot(scope):
                 part.update(block)
         digest.update(os.fsencode(path.name if path.is_absolute() else path) + b"\0" + part.digest())
     try:
-        ignored = git("check-ignore", "--no-index", "--", str(VIEW), str(INDEX), str(DESIGN))
-        cacheable = (set(ignored.splitlines()) == {bytes(VIEW), bytes(INDEX)}
-                     and local(VIEW) and local(INDEX) and not git("ls-files", "--", str(CACHE)))
+        ignored = git("check-ignore", "--no-index", "--",
+                      VIEW.as_posix(), INDEX.as_posix(), DESIGN.as_posix())
+        cacheable = (set(ignored.splitlines()) == {VIEW.as_posix().encode(), INDEX.as_posix().encode()}
+                     and local(VIEW) and local(INDEX) and not git("ls-files", "--", CACHE.as_posix()))
     except subprocess.CalledProcessError:
         cacheable = False
     return version, files, digest.hexdigest() if cacheable else None
@@ -221,6 +222,10 @@ def render(design, version, files):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, help="New absolute output path outside the project")
     parser.add_argument("--cache", action="store_true", help="Save a validated full canvas on miss")
