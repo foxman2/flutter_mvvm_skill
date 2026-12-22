@@ -10,7 +10,7 @@
 <main class="ac-paper" aria-label="功能画布"></main>
 <nav aria-label="相关模块" class="ac-ref" hidden></nav>
 <div class="ac-foot">
- <span class="ac-smallmark"><i></i>业务功能</span><span class="ac-smallmark"><i class="sh"></i>共享与底层</span>
+ <span class="ac-legend"><span class="ac-smallmark"><i></i>业务功能</span><span class="ac-smallmark"><i class="sh"></i>共享与底层</span></span>
  <span class="ac-depth" aria-live="polite"></span>
 </div>
 </div>
@@ -128,6 +128,11 @@
 #code-map-canvas .ac-tile.base:hover{border-color:var(--greenish)}
 #code-map-canvas .ac-tile.base .ac-bottom{color:var(--greenish)}
 #code-map-canvas .ac-detail h2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#code-map-canvas .ac-legend{display:contents}
+#code-map-canvas .cm-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;vertical-align:1px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 15%,transparent)}
+#code-map-canvas .cm-changed{background:var(--red)}
+#code-map-canvas .cm-impact{background:var(--yellow)}
+#code-map-canvas :is(strong,h2)>.cm-dot{margin-inline-end:7px}
 #code-map-canvas .ac-smallmark{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;white-space:normal}
 #code-map-canvas .ac-smallmark i{width:9px;height:9px;border-radius:3px;background:var(--ocean)}
 #code-map-canvas .ac-smallmark i.sh{background:var(--greenish)}
@@ -189,6 +194,58 @@
 #code-map-canvas .ac-launch button{padding-inline:3px}
 #code-map-canvas .ac-chain{padding:12px}
 }
+#code-map-canvas .cm-review{
+ --cm-add:color-mix(in srgb,var(--green) 62%,var(--ink));
+ --cm-del:color-mix(in srgb,var(--red) 65%,var(--ink));
+ --cm-positive:color-mix(in srgb,var(--green) 12%,var(--box));
+ --cm-negative:color-mix(in srgb,var(--red) 11%,var(--box));
+ --cm-width:3.25em;
+ padding:14px;max-width:960px
+}
+#code-map-canvas .cm-review article{padding:0;overflow:hidden}
+#code-map-canvas .cm-head{padding:15px 16px 12px}
+#code-map-canvas .cm-head h2{margin:0}
+#code-map-canvas .cm-overline,#code-map-canvas .cm-identity,#code-map-canvas .cm-filehead,#code-map-canvas .cm-pathbar,#code-map-canvas .cm-totals{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-width:0}
+#code-map-canvas .cm-overline,#code-map-canvas .cm-filehead,#code-map-canvas .cm-pathbar{justify-content:space-between}
+#code-map-canvas .cm-identity{font-size:12px;color:var(--slate);gap:7px}
+#code-map-canvas .cm-hash{font:12px var(--code);color:var(--slate)}
+#code-map-canvas .cm-totals{gap:9px;font:600 12px var(--code)}
+#code-map-canvas .cm-added{color:var(--cm-add)}
+#code-map-canvas .cm-deleted{color:var(--cm-del)}
+#code-map-canvas .cm-intro{margin:6px 0 12px;font-size:13px;line-height:1.6;color:var(--slate)}
+#code-map-canvas .cm-filehead>label:first-child{display:grid;min-width:0;max-width:100%;flex:1 1 280px}
+#code-map-canvas .cm-filehead select{min-width:0;max-width:100%}
+#code-map-canvas .cm-filehead [hidden]{display:none}
+#code-map-canvas .cm-pathbar{border-top:1px solid var(--line);padding:9px 15px;background:var(--paper);font:12px/1.5 var(--code);color:var(--slate)}
+#code-map-canvas .cm-path{min-width:0;flex:1 1 185px;overflow-wrap:anywhere}
+#code-map-canvas .cm-path b{color:var(--ink);font-weight:600}
+#code-map-canvas .cm-code{font:12px/1.64 var(--code);font-variant-ligatures:none;font-variant-numeric:tabular-nums}
+#code-map-canvas .cm-line{display:grid;grid-template-columns:var(--cm-width) var(--cm-width) 1.95em minmax(0,1fr);align-items:stretch}
+#code-map-canvas .cm-ln{color:var(--slate);user-select:none;text-align:right;padding-inline-end:.6em;background:color-mix(in srgb,var(--ink) 3%,transparent);font-size:11.5px;line-height:inherit}
+#code-map-canvas .cm-line.cm-add{background:var(--cm-positive)}
+#code-map-canvas .cm-line.cm-del{background:var(--cm-negative)}
+#code-map-canvas .cm-add .cm-ln{background:color-mix(in srgb,var(--green) 12%,transparent)}
+#code-map-canvas .cm-del .cm-ln{background:color-mix(in srgb,var(--red) 11%,transparent)}
+#code-map-canvas .cm-sign{user-select:none;font-weight:650;text-align:center}
+#code-map-canvas .cm-add .cm-sign{color:var(--cm-add)}
+#code-map-canvas .cm-del .cm-sign{color:var(--cm-del)}
+#code-map-canvas .cm-src{color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;padding-right:7px}
+#code-map-canvas .cm-src mark{color:inherit;border-radius:3px}
+#code-map-canvas .cm-add mark{background:color-mix(in srgb,var(--green) 23%,transparent)}
+#code-map-canvas .cm-del mark{background:color-mix(in srgb,var(--red) 21%,transparent)}
+#code-map-canvas .cm-break{display:flex;align-items:center;gap:10px;padding-block:3px;background:var(--paper);color:var(--slate);font:11.5px/1.5 var(--font)}
+#code-map-canvas .cm-break>span:first-child{font:12px var(--code);text-align:center;flex:0 0 calc(2 * var(--cm-width))}
+#code-map-canvas .cm-labels{font:11.5px/1.9 var(--font);color:var(--slate);padding-block:1px;background:var(--paper)}
+#code-map-canvas .cm-labels span:nth-child(-n+2){text-align:center}
+#code-map-canvas .cm-labels span:last-child{grid-column:4}
+@container cc (max-width:560px){
+ #code-map-canvas .cm-review{padding:6px;--cm-width:2.85em}
+ #code-map-canvas .cm-head{padding:12px}
+ #code-map-canvas .cm-pathbar{padding:7px 10px}
+ #code-map-canvas .cm-code{font-size:11.5px}
+ #code-map-canvas .cm-ln{font-size:11px;padding-inline-end:.35em}
+ #code-map-canvas .cm-line{grid-template-columns:var(--cm-width) var(--cm-width) 1.45em minmax(0,1fr)}
+}
 #code-map-canvas .ac-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:9px}
 #code-map-canvas .ac-count{margin-left:auto;color:var(--slate);font-size:12px;white-space:nowrap}
 #code-map-canvas .ac-catalog .ac-title>svg{margin-left:0}
@@ -202,7 +259,7 @@
 <script>
 (()=>{
 const root=document.getElementById('code-map-canvas');
-const {tree, startup, flow, related, version, revision, counts} = __CODE_MAP_DATA__;
+const {tree, startup, flow, related, version, revision, counts, diffId} = __CODE_MAP_DATA__;
 const find = selector => root.querySelector(selector);
 const board = find('.ac-paper'), crumbs = find('.ac-crumbs'), jump = find('.ac-jump');
 const ref = find('.ac-ref'), status = find('.ac-depth');
@@ -215,6 +272,11 @@ function index(item, parent, id) {
   item.id = id;
   item.parent = parent;
   item.shared ||= parent?.shared;
+  if (item.comparison || item.impact) {
+    // 只沿功能路径向上汇总。一个分组同时包含两种标记时，实际改动优先。
+    const mark = item.comparison ? 'changed' : 'impact';
+    for (let p=item; p && p.mark !== 'changed'; p=p.parent) p.mark = mark;
+  }
   nodes.set(id, item);
   // Step titles can repeat, including existing feature names.
   if (!parent?.category && !item.catalog && (!item.category || !names.has(item.name))) {
@@ -246,7 +308,7 @@ for (const [name, targets] of Object.entries(related)) {
     }
   }
 }
-let current = tree, history = [];
+let history = [];
 function trail(item) {
   const path = [];
   for (; item; item = item.parent) path.unshift(item);
@@ -259,25 +321,54 @@ function trail(item) {
   }
   return path;
 }
+function dot(mark) {
+  return mark ? '<span class="cm-dot cm-' + mark + '" aria-hidden="true"></span>' : '';
+}
+const markNames = {changed:'实际改动', impact:'可能影响'};
+function markedName(item) {
+  return dot(item.mark) + safe(item.name);
+}
+// 复用原节点的导航和源码。汇总到上层的标记不单独算作一项改动。
+let review = null;
+if (diffId) {
+  const paths = [...nodes.values()].filter(x => x.comparison || x.impact).map(x => trail(x).slice(1));
+  const first = paths[0][0];
+  const common = paths.every(path => path.length > 1 && path[0] === first);
+  const children = paths.map(path => ({
+    ...path.at(-1), name: path.slice(common ? 1 : 0).map(x => x.name).join(' / ')
+  }));
+  review = {id:'changes', name:'改动模块', icon:'file-diff', hub:common ? first.name : '改动模块', children};
+  const impacted = children.filter(x => x.impact).length;
+  review.summary = (children.length - impacted) + ' 项改动' + (impacted ? ' · ' + impacted + ' 项可能影响' : '');
+  find('.ac-legend').innerHTML = (impacted ? ['changed','impact'] : ['changed']).map(mark =>
+    '<span class="ac-smallmark">' + dot(mark) + markNames[mark] + '</span>').join('');
+  nodes.set(review.id, review);
+}
+let current, diffFile, keyLines;
 function button(item, body, css = '', aria = '') {
+  if (aria && item.mark && css !== 'ac-back' && !aria.endsWith(markNames[item.mark])) {
+    aria += '，' + markNames[item.mark];
+  }
   return '<button type="button" data-go="' + item.id + '" class="cursor-interaction ' + css + '"' +
     (aria ? ' aria-label="' + safe(aria) + '"' : '') + '>' + body + '</button>';
 }
 function tile(item) {
   const children = item.children;
-  const description = item.role || item.label || children?.slice(0,3).map(x => x.name).join('、') || '源码待核实';
-  const label = children ? children.length + (item.parent === tree ? ' 个分组' : ' 个子项') :
+  const description = item.impact || item.role || (item.comparison ? item.comparison.files.length + ' 个文件改动' :
+    item.label || children?.slice(0,3).map(x => x.name).join('、') || '源码待核实');
+  const label = item.comparison ? '查看差异' : item.impact ? '查看影响' : children ? children.length +
+    (item.parent === tree ? ' 个分组' : ' 个子项') + (item.mark ? ' · ' + markNames[item.mark] : '') :
     (item.groupOnly ? '查看分组入口' : '查看源码');
   const body = '<span class="ac-title"><span class="ac-icon">' + icon(item.icon || (children ? 'layers' : 'braces')) +
-    '</span><strong>' + safe(item.name) + '</strong>' + icon('chevron-right') + '</span>' +
-    '<span class="' + (!item.role && item.label ? 'ac-symbol' : 'ac-desc') + '">' + safe(description) + '</span>' +
-    '<span class="ac-bottom">' + icon(children ? 'layers' : 'code-xml') + label + '</span>';
+    '</span><strong>' + markedName(item) + '</strong>' + icon('chevron-right') + '</span>' +
+    '<span class="' + (!item.impact && !item.role && item.label ? 'ac-symbol' : 'ac-desc') + '">' + safe(description) + '</span>' +
+    '<span class="ac-bottom">' + icon(item.comparison ? 'file-diff' : item.impact ? 'info' : children ? 'layers' : 'code-xml') + label + '</span>';
   return button(item, body, 'ac-tile' + (item.shared ? ' base' : ''), item.name + '，' + label);
 }
 function overview() {
   const row = (title, hint, body, css) => body ? '<section class="ac-zone"><div class="ac-caption">' + title +
     '<span>' + safe(hint) + '</span></div><div class="' + css + '">' + body + '</div></section>' : '';
-  const stages = startup?.children.map(x => button(x, '<strong>' + safe(x.name) + '</strong><small>' +
+  const stages = startup?.children.map(x => button(x, '<strong>' + markedName(x) + '</strong><small>' +
     safe(x.label) + '</small>', '', x.name + '，' + x.label)).join(icon('arrow-right'));
   return '<div class="ac-overview">' + row('应用入口','启动与页面组装',stages,'ac-launch') +
     row('业务功能',tree.role || '',tree.children.filter(x => !x.shared).map(tile).join(''),'ac-zone-grid') +
@@ -290,7 +381,7 @@ function directory(item) {
     if (!groups.has(category)) groups.set(category, []);
     const steps = chain.children.length + ' 步';
     const card = '<span class="ac-title"><span class="ac-icon">' + icon(chain.icon || 'route') +
-      '</span><strong>' + safe(chain.name) + '</strong><span class="ac-count">' + steps + '</span>' +
+      '</span><strong>' + markedName(chain) + '</strong><span class="ac-count">' + steps + '</span>' +
       icon('chevron-right') + '</span><span class="ac-desc">' + safe(chain.role || '') + '</span>';
     groups.get(category).push(button(chain, card, 'ac-tile', chain.name + '，' + steps));
   }
@@ -303,15 +394,15 @@ function branches(item) {
   if (item.catalog) return directory(item);
   if (item.category) {
     return '<div class="ac-chain">' + item.children.map((x,i) => button(x,
-      '<span class="ac-icon">' + String(i+1).padStart(2,'0') + '</span><span><strong>' + safe(x.name) +
+      '<span class="ac-icon">' + String(i+1).padStart(2,'0') + '</span><span><strong>' + markedName(x) +
       '</strong><span class="ac-desc">' + safe(x.role || '') + '</span><small>' +
       safe(x.label) + '</small></span>' + icon('chevron-right'),
-      'ac-tile' + (x.shared ? ' base' : ''))).join(icon('arrow-down')) + '</div>';
+      'ac-tile' + (x.shared ? ' base' : ''), x.mark ? (i+1) + ' ' + x.name : '')).join(icon('arrow-down')) + '</div>';
   }
   const side = (css, parity) => '<div class="ac-side ' + css + '">' +
     item.children.filter((_,i) => i%2 === parity).map(tile).join('') + '</div>';
   return '<div class="ac-map"><svg aria-hidden="true" class="ac-edges"></svg><div class="ac-hub' +
-    (item.shared ? ' shared' : '') + '">' + icon(item.icon || 'layers') + '<h2>' + safe(item.name) +
+    (item.shared ? ' shared' : '') + '">' + icon(item.icon || 'layers') + '<h2>' + safe(item.hub || item.name) +
     '</h2><small>' + item.children.length + ' 个子项</small></div>' + side('ac-left',0) + side('ac-right',1) + '</div>';
 }
 function draw() {
@@ -332,20 +423,109 @@ function draw() {
   }
   svg.innerHTML = paths.join('');
 }
-function detail(item) {
+function totals(files) {
+  const sum = prop => files.reduce((n, f) => n + f[prop], 0);
+  return '<span class="cm-totals"><span class="cm-added">+' + sum('plus') +
+    '</span><span class="cm-deleted">−' + sum('minus') + '</span></span>';
+}
+function diffText(text, other) {
+  if (!other || text.trim() === other.trim()) return safe(text);
+  const a = Array.from(text), b = Array.from(other), end = Math.min(a.length, b.length);
+  let start = 0, tail = 0;
+  while (start < end && a[start] === b[start]) start++;
+  while (tail < end-start && a.at(-1-tail) === b.at(-1-tail)) tail++;
+  if (start+tail < end/2 || start+tail === a.length || end < 8) return safe(text);
+  return safe(a.slice(0,start).join('')) + '<mark>' + safe(a.slice(start,a.length-tail).join('')) +
+    '</mark>' + safe(a.slice(a.length-tail).join(''));
+}
+function diffLine([i,j,text], other) {
+  const klass = !i ? 'cm-add' : !j ? 'cm-del' : '';
+  const sign = !i ? '+' : !j ? '−' : '';
+  return '<div class="cm-line ' + klass + '"><span class="cm-ln">' + (i || '') +
+    '</span><span class="cm-ln">' + (j || '') + '</span><span class="cm-sign">' + sign +
+    '</span><span class="cm-src">' + diffText(text,other) + '</span></div>';
+}
+function diffBreak(label) {
+  return '<div class="cm-break"><span>···</span><span>' + safe(label) + '</span></div>';
+}
+function isKey(f,[i,j]) {
+  if (i && j) return false;
+  if (!f.key) return true;
+  return f.key[i ? 'old' : 'new']?.some(([lo,hi]) => lo <= (i || j) && (i || j) <= hi);
+}
+function canFold(f) {
+  return f.hunks.some(h => h.some(row => !isKey(f,row)));
+}
+function diffLines(f, compact) {
+  let body = '', skipped = 0, gap = false;
+  const folded = () => diffBreak('已折叠 ' + skipped + ' 行改动');
+  for (const h of f.hunks) {
+    gap = true;
+    const removed = h.filter(([i,j]) => !j), added = h.filter(([i]) => !i);
+    const pair = removed.length === 1 && added.length ? [removed[0],added.at(-1)] :
+      added.length === 1 && removed.length ? [removed.at(-1),added[0]] : [];
+    for (const row of h) {
+      const [i,j] = row;
+      if (compact && !isKey(f,row)) {
+        if (!i || !j) skipped++;
+        gap = true;
+        continue;
+      }
+      if (skipped) body += folded();
+      else if (gap && body) body += diffBreak('未改动的代码');
+      const other = row === pair[0] ? pair[1] : row === pair[1] ? pair[0] : null;
+      body += diffLine(row,other?.[2]);
+      gap = false;
+      skipped = 0;
+    }
+  }
+  return body + (skipped ? folded() : '');
+}
+function patchView() {
+  const f = current.comparison.files[diffFile], parts = f.path.split('/'), filename = parts.pop();
+  const compact = canFold(f) && keyLines;
+  const path = parts.length ? safe(parts.join('/')) + '/' : '';
+  return '<div class="cm-pathbar"><span class="cm-path">' + path + '<b>' + safe(filename) +
+    '</b></span>' + totals([f]) + '</div><div class="cm-code"><div class="cm-line cm-labels">' +
+    '<span>原</span><span>新</span><span>' + (compact ? '关键改动' : '逐行差异') +
+    '</span></div>' + diffLines(f,compact) + '</div>';
+}
+function diffDetail(item) {
+  const {base,head,files} = item.comparison;
+  const opts = files.map((f,n) => '<option value="' + n + '"' + (n === diffFile ? ' selected' : '') +
+    '>' + safe(f.label ? f.label + ' · ' + f.path.split('/').pop() : f.path) + '</option>').join('');
+  const fold = canFold(files[diffFile]);
+  return '<article><div class="cm-head"><div class="cm-overline"><h2>' + markedName(item) +
+    '</h2><div class="cm-identity"><span class="cm-hash">' + safe(base) + ' → ' + safe(head) +
+    '</span><span>·</span><span>' + files.length + ' 个文件</span>' + totals(files) + '</div></div>' +
+    '<div class="cm-intro">' + safe(item.role || '') + '</div><div class="cm-filehead">' +
+    '<label><span class="sr-only">查看文件差异</span><select aria-label="查看文件差异" class="form-select cm-select">' +
+    opts + '</select></label><label class="form-check cm-compact"' + (fold ? '' : ' hidden') +
+    '><input type="checkbox" class="form-check-input cm-mode"' + (keyLines ? ' checked' : '') +
+    '><span class="form-check-label">只看关键行</span></label></div></div>' +
+    '<div class="cm-patch" aria-live="polite">' + patchView() + '</div></article>';
+}
+function sourceDetail(item) {
   const sources = item.groupOnly ? item.parent.groupSources : item.sources;
+  const heading = '<h2>' + markedName(item) + '</h2>';
+  const reason = item.impact ? '<div class="ac-text"><strong>可能影响</strong> · ' + safe(item.impact) + '</div>' : '';
+  if (!sources && item.impact) return '<article>' + heading + reason + '</article>';
   const title = item.groupOnly ? '分组入口 · 此功能尚未单独定位' : '源码快照 · ' + revision;
   const body = sources.map(([path,line,lines]) => '<div class="ac-path">' + safe(path) +
     (line ? ' · L' + line : '') + '</div>' + (lines.length ?
       '<pre>' + safe(lines.join(String.fromCharCode(10))) + '</pre>' : '')).join('');
-  const siblings = item.parent.children.filter(x => x !== item).map(x => button(x,safe(x.name))).join('');
-  return '<div class="ac-detail"><article><h2>' + safe(item.name) + '</h2><div class="ac-text">' +
+  return '<article>' + heading + reason + '<div class="ac-text">' +
     safe(item.role || item.label || '') + '</div><div class="ac-source-title">' + safe(title) + '</div>' +
-    (body || '源码待核实') + '</article>' + (siblings ? '<div class="ac-sib"><span>' +
+    (body || '源码待核实') + '</article>';
+}
+function detail(item) {
+  const siblings = item.parent.children.filter(x => x !== item).map(x => button(x,safe(x.name))).join('');
+  return '<div class="ac-detail' + (item.comparison ? ' cm-review' : '') + '">' +
+    (item.comparison ? diffDetail(item) : sourceDetail(item)) + (siblings ? '<div class="ac-sib"><span>' +
     (item.parent.category ? '其他步骤' : '同层功能') + '</span>' + siblings + '</div>' : '') + '</div>';
 }
 function paint(keyboard = false) {
-  const path = trail(current), back = history.at(-1) || current.parent;
+  const path = trail(current), back = history.at(-1) || current.parent || (current === tree && review);
   crumbs.innerHTML = (back ? button(back,icon('arrow-left'),'ac-back','返回' + back.name) : '') +
     path.map(x => x === current ? '<span class="ac-current" aria-current="page">' +
       safe(x === tree ? '功能总览' : x.name) + '</span>' : button(x,safe(x === tree ? '总览' : x.name))).join(icon('chevron-right'));
@@ -358,9 +538,11 @@ function paint(keyboard = false) {
   ref.hidden = !owner;
   ref.innerHTML = owner ? '<span>' + safe(owner === current ? '关联模块' : owner.name + ' · 关联模块') +
     '</span>' + [...links.get(owner)].map(x => button(x,icon('arrow-up-right') + safe(x.name))).join('') : '';
-  status.textContent = current === tree ? counts : current.catalog ? current.children.length + ' 条流程' :
+  status.textContent = current === review ? review.summary :
+    current === tree ? counts : current.catalog ? current.children.length + ' 条流程' :
     current.category ? current.children.length + ' 个步骤' :
-    current.children ? '第 ' + path.length + ' 层 · ' + current.children.length + ' 个子项' : '源码定位';
+    current.children ? '第 ' + path.length + ' 层 · ' + current.children.length + ' 个子项' :
+    current.comparison ? '功能差异' : current.impact ? '可能影响' : '源码定位';
   window.lucide?.createIcons({attrs:{width:16,height:16}});
   draw();
   if (keyboard) (find('.ac-tile') || find('.ac-back'))?.focus({preventScroll:true});
@@ -371,22 +553,41 @@ root.addEventListener('click', e => {
   const next = el === jump ? current.directory || (current.catalog && current !== flow ? flow : tree)
     : nodes.get(el.dataset.go);
   if (!next || next === current) return;
-  if (next === tree) history = [];
+  if (next === tree || next === review) history = [];
   else if (el.classList.contains('ac-back')) history.pop();
   else if (trail(current).includes(next)) history = trail(next).slice(0,-1);
   else history = history.concat(current).slice(-14);
   current = next;
+  diffFile = 0;
+  keyLines = true;
   paint(e.detail === 0);
+  savePosition();
+});
+function savePosition() {
+  const path = trail(current).map(x => x.name);
+  const file = current.comparison?.files[diffFile];
   window.openai?.setWidgetState?.({
-    modelContent:{版本:revision,路径:trail(current).map(x => x.name)},
-    privateContent:{path:trail(current).map(x => x.name),history:history.map(x => x.id),revision}
+    modelContent:{版本:revision,路径:path,...(file ? {差异:current.comparison.head,文件:file.path} : {})},
+    privateContent:{path:current === review ? [] : path,history:history.map(x => x.id),revision,diffId,diffFile,keyLines}
   })?.catch(() => {});
+}
+root.addEventListener('change', e => {
+  if (!current.comparison) return;
+  if (e.target.matches('.cm-select')) diffFile = Number(e.target.value);
+  else if (e.target.matches('.cm-mode')) keyLines = e.target.checked;
+  else return;
+  const f = current.comparison.files[diffFile];
+  find('.cm-compact').hidden = !canFold(f);
+  find('.cm-patch').innerHTML = patchView();
+  savePosition();
 });
 function restore(state) {
-  const saved = state?.privateContent;
-  current = tree;
+  const previous = state?.privateContent;
+  const saved = previous?.revision === revision && previous.diffId === diffId ? previous : {};
+  current = review || tree;
   history = [];
-  if (saved?.revision === revision && Array.isArray(saved.path) && saved.path[0] === tree.name) {
+  if (Array.isArray(saved.path) && saved.path[0] === tree.name) {
+    current = tree;
     for (const name of saved.path.slice(1)) {
       const options = [...(current.children || []), current.directory];
       if (current === tree) options.push(startup);
@@ -396,6 +597,8 @@ function restore(state) {
     }
     if (Array.isArray(saved.history)) history = saved.history.slice(-14).map(k => nodes.get(k)).filter(Boolean);
   }
+  diffFile = Number.isInteger(saved.diffFile) && current.comparison?.files[saved.diffFile] ? saved.diffFile : 0;
+  keyLines = saved.keyLines !== false;
   paint();
 }
 restore(window.openai?.widgetState);

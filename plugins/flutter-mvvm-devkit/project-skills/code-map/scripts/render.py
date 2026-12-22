@@ -254,9 +254,132 @@ class Map:
                     counts=counts, version=version, revision=version.split(" · ")[-1])
 
 
-def render(design, version, files):
+def revision(ref):
+    return git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
+
+
+def read_patch(name, base, head):
+    """Read one reviewed path, never the entire dirty tree."""
+    path = Path(name)
+    if (not path.name or not local(path) or path.is_dir() or ".git" in path.parts
+            or CACHE in path.parents or path.as_posix() != name):
+        raise ValueError(f"Invalid diff path: {path}")
+    command = ["-c", "diff.suppressBlankEmpty=false", "--literal-pathspecs", "diff"]
+    options = ["--raw", "-z", "--patch", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
+               "--unified=1", "--inter-hunk-context=0"]
+    refs = [base, head] if head else [base]
+    output = git(*command, *options, *refs, "--", name)
+    if not output and not head and git("--literal-pathspecs", "ls-files", "--others",
+                                       "--exclude-standard", "-z", "--", name):
+        result = subprocess.run(["git", *command, "--no-index", *options, "--", os.devnull, name],
+                                stdout=subprocess.PIPE)
+        if result.returncode != 1:
+            raise ValueError(f"Cannot compare new file: {name}")
+        output = result.stdout
+    if not output:
+        return ""
+    # A literal pathspec can still match descendants of a deleted directory.
+    raw, separator, patch = output.partition(b"\0\0")
+    if not separator or raw.split(b"\0")[1:] != [os.fsencode(name)] or b"\0" in patch:
+        raise ValueError(f"Expected a single text file: {name}")
+    return patch.decode()
+
+
+def file_diff(item, base, head):
+    if isinstance(item, str):
+        item = {"path": item}
+    name = item["path"]
+    hunks = []
+    for line in read_patch(name, base, head).split("\n"):
+        header = re.match(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
+        if header:
+            old, new = map(int, header.groups())
+            hunks.append([])
+        elif hunks and line and line[0] in " +-":
+            before = old if line[0] != "+" else None
+            after = new if line[0] != "-" else None
+            hunks[-1].append([before, after, line[1:]])
+            old += before is not None
+            new += after is not None
+    if not hunks:
+        raise ValueError(f"No text diff for {name}. Check the comparison and file type.")
+    if "hunks" in item:
+        selected = item["hunks"]
+        if not selected or any(type(i) is not int or not 1 <= i <= len(hunks) for i in selected):
+            raise ValueError(f"Invalid hunk selection for {name}")
+        hunks = [h for i, h in enumerate(hunks, 1) if i in selected]
+    rows = [line for hunk in hunks for line in hunk]
+    key = item.get("key")
+    if key is not None:
+        if not isinstance(key, dict) or not key or set(key) - {"old", "new"}:
+            raise ValueError(f"Invalid key lines for {name}")
+        for side, ranges in key.items():
+            changed = {i if side == "old" else j for i, j, _ in rows if i is None or j is None}
+            if not ranges or any(not (0 < lo <= hi and lo in changed and hi in changed)
+                                 for lo, hi in ranges):
+                raise ValueError(f"Key lines outside the selected diff for {name}")
+    return dict(path=name, label=item.get("label"), hunks=hunks, key=key,
+                plus=sum(i is None for i, _, _ in rows),
+                minus=sum(j is None for _, j, _ in rows))
+
+
+def review_target(data, item, extra):
+    """定位已有功能或本次展示的临时卡片，不写入项目地图。"""
+    if ("feature" in item) == ("title" in item):
+        raise ValueError("Specify either feature or title")
+    if "feature" in item:
+        node = tree = data["tree"]
+        for name in item["feature"]:
+            children = node.get("children", [])
+            if node is tree:
+                children = children + [data["startup"], data["flow"]]
+            matches = [c for c in children if c and c["name"] == name]
+            if len(matches) != 1:
+                raise ValueError(f"Missing or ambiguous feature: {name}")
+            node = matches[0]
+        if "children" in node or "comparison" in node or "impact" in node:
+            raise ValueError(f"Expected a distinct leaf: {node['name']}")
+    else:
+        title = item["title"]
+        if not isinstance(title, str) or not title.strip() or any(c["name"] == title for c in extra):
+            raise ValueError(f"Expected a distinct title: {title}")
+        node = {"name": title, "icon": "file-diff" if "files" in item else "info"}
+        extra.append(node)
+    return node
+
+
+def attach_changes(data, spec):
+    """只有真实差异标红。黄点由核对过的影响原因提供，不能从文件或关联关系推断。"""
+    if not spec["changes"]:
+        raise ValueError("No changes selected")
+    head = revision(spec["head"]) if spec.get("head") else None
+    base = revision(spec.get("base", head + "^" if head else "HEAD"))
+    extra = []
+    for change in spec["changes"]:
+        node = review_target(data, change, extra)
+        files = [file_diff(item, base, head) for item in change["files"]]
+        if not files or len({f["path"] for f in files}) != len(files):
+            raise ValueError("Each change needs a nonempty list of distinct files")
+        node["comparison"] = dict(base=base[:7], head=head[:7] if head else "工作区", files=files)
+        if change.get("summary"):
+            node["role"] = change["summary"]
+    for impact in spec.get("impacts", []):
+        reason = impact.get("reason")
+        if not isinstance(reason, str) or not reason.strip() or "files" in impact:
+            raise ValueError("Each possible impact needs a reason and no diff files")
+        node = review_target(data, impact, extra)
+        node["impact"] = reason.strip()
+    if extra:
+        data["tree"]["children"].append(dict(name="本次改动", icon="file-diff", children=extra))
+    data["diffId"] = hashlib.sha256(json.dumps(data, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def render(design, version, files, changes=None):
     model = Map(design, files)
-    payload = json.dumps(model.data(version), ensure_ascii=False, separators=(",", ":"))
+    content = model.data(version)
+    if changes is not None:
+        attach_changes(content, changes)
+    payload = json.dumps(content, ensure_ascii=False, separators=(",", ":"))
     for ref in model.missing:
         print("待核实", ref, file=sys.stderr)
     # Embed JSON as data only. Never interpolate project strings into markup.
@@ -277,7 +400,10 @@ def main():
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, help="New absolute output path outside the project")
-    parser.add_argument("--cache", action="store_true", help="Save a validated full canvas on miss")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--cache", action="store_true", help="Save a validated full canvas on miss")
+    mode.add_argument("--diff", type=argparse.FileType("r", encoding="utf-8"),
+                      help="Show reviewed changes from a JSON selection (use - for stdin)")
     args = parser.parse_args()
     if (not args.out.is_absolute() or args.out.exists() or args.out.is_symlink()
             or args.out.resolve().is_relative_to(Path.cwd())):
@@ -290,10 +416,19 @@ def main():
     if not isinstance(scope, list) or any(not p or not local(Path(p)) for p in scope):
         parser.error("Invalid scope")
     version, files, key = snapshot(scope) if scope else ("本地工作树", None, None)
-    data = cached(key)
+    data = None if args.diff else cached(key)
     result = "HIT"
     if data is None:
-        data, verified = render(design, version, files)
+        if args.diff:
+            try:
+                changes = json.load(args.diff)
+                if not isinstance(changes, dict):
+                    raise ValueError("Expected a JSON object")
+                data, verified = render(design, version, files, changes)
+            except (ValueError, TypeError, KeyError, subprocess.CalledProcessError) as exc:
+                parser.error(f"Cannot render diff: {exc}")
+        else:
+            data, verified = render(design, version, files)
         result = "MISS"
         if args.cache and key and verified:
             if snapshot(scope)[2] != key or DESIGN.read_bytes() != raw:
