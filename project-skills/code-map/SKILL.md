@@ -1,6 +1,6 @@
 ---
 name: code-map
-description: Code Map。跨项目查看结构、按功能定位代码、维护模块地图。在对话里展示相关功能块、修改位置和实际影响。
+description: Code Map。跨项目查看结构、按功能定位代码、维护模块地图。先展示改动模块和摘要，点击功能卡片查看 Git Diff。
 ---
 
 # Code Map
