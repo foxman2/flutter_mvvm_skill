@@ -87,7 +87,146 @@ const buttons = () => [...board().matchAll(/<button [^>]*data-go="([^"]+)"[\s\S]
 const card = name => buttons().find(([html]) => html.includes(name));
 const red = /class="cm-dot cm-changed"/;
 const yellow = /class="cm-dot cm-impact"/;
+const toggle = dataset => events.click({detail:1,target:{closest:()=>({dataset})}});
+const openPoint = name => {
+  const row = [...board().matchAll(/<button [^>]*data-point="([^"]+)"[^>]*>[\s\S]*?<\/button>/g)]
+    .find(([html]) => html.includes(name));
+  assert.ok(row, name);
+  toggle({point:row[1]});
+};
+const changeFile = value => events.change({target:{value,matches:s=>s==='.cm-select'}});
+const restore = saved => events['openai:set_globals']({detail:{globals:{widgetState:saved}}});
 """ + assertions, text=True, check=True)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js needed for interactive comparisons")
+    def test_points_open_in_place_with_scoped_evidence_and_file_switching(self):
+        self.write("lib/task", "new check\n2\n3\n4\n5\n6\nunrelated change\n")
+        self.write("lib/editor", "onSave()\nsubmit()\n")
+        self.render("--diff", "-", spec={"changes": [{
+            "feature": ["Task", "Chat"], "summary": "仅保存时检查",
+            "files": ["lib/task", "lib/editor"],
+            "points": [
+                {"name": "检查时机", "before": "编辑时 <检查>", "after": "保存时检查",
+                 "evidence": [
+                     {"path": "lib/task", "label": "编辑 · edit()", "key": {"old": [[1, 1]]}},
+                     {"path": "lib/editor", "label": "保存 · save()", "key": {"new": [[1, 1]]},
+                      "highlight": "onSave"}]},
+                {"name": "重试", "before": "未提交", "after": "可提交",
+                 "evidence": [{"path": "lib/editor", "key": {"new": [[2, 2]]}}]},
+            ]}]})
+        self.run_canvas(r"""
+const start = board();
+assert.match(start,/1 个模块 · 2 项改动/);
+assert.match(start,/修改前.*修改后.*编辑时 &lt;检查&gt;.*保存时检查/);
+assert.doesNotMatch(start,/cm-patch|unrelated change|onSave/);
+openPoint('检查时机');
+const first = board();
+assert.match(first,/编辑 · edit\(\).*old.*>2<.*保存 · save\(\).*<mark>onSave<\/mark>/);
+assert.doesNotMatch(first,/new check|unrelated change|submit\(\)/);
+assert.equal(state.modelContent.改动点,'检查时机');
+openPoint('重试');
+assert.match(board(),/submit\(\)/);
+assert.doesNotMatch(board(),/onSave|编辑 · edit/);
+assert.equal(state.modelContent.文件,'lib/editor');
+toggle({mode:'1'});
+assert.match(board(),/cm-select.*onSave\(\).*submit\(\)/);
+changeFile(0);
+const full = board(), saved = state;
+assert.match(full,/new check.*unrelated change/);
+toggle({mode:'0'});
+assert.doesNotMatch(board(),/unrelated change/);
+assert.equal(state.modelContent.文件,'lib/editor');
+restore(saved);
+assert.equal(board(),full);
+openPoint('检查时机');
+assert.equal(board(),first);
+openPoint('检查时机');
+assert.equal(board(),start);
+click(jump);
+click(card('Task')[1]);
+click(card('Chat')[1]);
+openPoint('重试');
+assert.match(board(),/submit\(\)/);
+restore(state);
+assert.match(board(),/submit\(\)/);
+""")
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js needed for module folding")
+    def test_module_folding_shared_file_totals_and_filtered_full_diff(self):
+        self.write("lib/task", "first\n2\n3\n4\n5\n6\nlast\n")
+        self.write("lib/other", "separate file\n")
+        self.write("lib/more", "third file\n")
+        self.write("docs/code-map/modules.json", json.dumps({
+            "name": "Demo", "modules": [
+                {"name": name, "groups": [{"name": leaf, "entries": {"lib/task": []}}
+                                           for leaf in leaves]}
+                for name, leaves in [("Task", ["Edit", "Save", "Retry"]), ("Settings", ["Reset"]),
+                                     ("Other", ["More"])]
+            ]}))
+
+        def change(module, name, path, line=1, hunks=None):
+            file = {"path": path, "key": {"new": [[line, line]]}}
+            if hunks:
+                file["hunks"] = hunks
+            return {"feature": [module, name], "summary": f"{name} summary", "files": [file],
+                    "points": [{"name": name, "before": "before", "after": "after",
+                                "evidence": [{"path": path}]}]}
+
+        changes = [change("Task", "Edit", "lib/task", 7, [2]),
+                   change("Task", "Save", "lib/task", 1, [1]),
+                   change("Task", "Retry", "lib/task", 1, [1]),
+                   change("Settings", "Reset", "lib/other")]
+        self.render("--diff", "-", spec={"changes": changes})
+        self.run_canvas(r"""
+const start=board();
+assert.match(start,/2 个模块 · 4 项改动.*2 个文件/);
+assert.match(start,/Task.*1 个文件.*>\+2<.*>−2<.*Settings/);
+assert.equal((start.match(/data-point=/g)||[]).length,4);
+openPoint('Save');
+assert.match(board(),/first/);
+assert.doesNotMatch(board(),/last|separate file/);
+toggle({mode:'1'});
+assert.match(board(),/first.*last/);
+assert.doesNotMatch(board(),/separate file|lib\/other|cm-select/);
+openPoint('Reset');
+assert.match(board(),/separate file/);
+assert.doesNotMatch(board(),/lib\/<b>task|>first<|>last</);
+toggle({fold:'all'});
+assert.match(board(),/全部展开.*Edit summary.*Reset summary/);
+assert.doesNotMatch(board(),/cm-patch|data-point/);
+toggle({fold:'root-0'});
+const partial=board();
+assert.match(partial,/data-point.*Reset summary/);
+restore(state);
+assert.equal(board(),partial);
+toggle({fold:'all'});
+assert.equal(board(),start);
+""")
+        changes.append(change("Other", "More", "lib/more"))
+        self.render("--diff", "-", spec={"changes": changes})
+        self.run_canvas(r"""
+assert.match(board(),/3 个模块.*全部展开.*Save summary.*More summary/);
+assert.doesNotMatch(board(),/data-point|cm-patch/);
+toggle({fold:'all'});
+assert.equal((board().match(/data-point=/g)||[]).length,5);
+restore(state);
+assert.match(board(),/全部收起/);
+""")
+
+    def test_point_evidence_requires_a_real_changed_line_in_this_selection(self):
+        self.write("lib/task", "first\n2\n3\n4\n5\n6\nlast\n")
+        self.write("lib/new", "different file\n")
+        change = {"title": "Temporary", "summary": "Update",
+                  "files": [{"path": "lib/task", "hunks": [1]}]}
+        evidence = {"path": "lib/task", "key": {"new": [[1, 1]]}}
+        point = {"name": "Edit", "before": "a", "after": "b", "evidence": [evidence]}
+        for invalid in [[], [dict(point, before=" ")], [dict(point, evidence=[])],
+                        [dict(point, evidence=[dict(evidence, path="lib/new")])],
+                        [dict(point, evidence=[dict(evidence, key={"new": [[7, 7]]})])],
+                        [dict(point, evidence=[dict(evidence, key={"old": [[2, 2]]})])],
+                        [dict(point, evidence=[dict(evidence, key={"old": [[True, 1]]})])]]:
+            with self.subTest(points=invalid), self.assertRaises(subprocess.CalledProcessError):
+                self.render("--diff", "-", spec={"changes": [dict(change, points=invalid)]})
 
     @unittest.skipUnless(shutil.which("node"), "Node.js needed to exercise canvas navigation")
     def test_changes_open_as_cards_and_back_returns_to_the_selection(self):

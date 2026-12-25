@@ -200,22 +200,73 @@
  --cm-positive:color-mix(in srgb,var(--green) 12%,var(--box));
  --cm-negative:color-mix(in srgb,var(--red) 11%,var(--box));
  --cm-width:3.25em;
- padding:14px;max-width:960px
+ padding:14px;max-width:960px;margin:auto;overflow-wrap:anywhere
+}
+#code-map-canvas .cm-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;background:var(--box)}
+#code-map-canvas .cm-group{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#code-map-canvas .cm-group .ac-tile{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+#code-map-canvas .cm-group .ac-tile:hover{background:var(--sky)}
+#code-map-canvas .cm-review :is(.cm-counts,.cm-counts button,.cm-group-name,.cm-row strong,.cm-tools,.cm-tools strong,.cm-modes){display:flex;align-items:center;gap:7px;min-width:0}
+#code-map-canvas .cm-counts{font-size:12px;color:var(--slate);flex-wrap:wrap}
+#code-map-canvas .cm-counts strong{font-size:18px;color:var(--ink);font-weight:620}
+#code-map-canvas .cm-counts button{margin-left:auto;padding:5px}
+#code-map-canvas .cm-counts button:hover{color:var(--ocean)}
+#code-map-canvas .cm-fold{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:8px 12px;width:100%;padding:14px}
+#code-map-canvas .cm-fold:hover,#code-map-canvas .cm-row:hover{background:var(--paper)}
+#code-map-canvas .cm-group-name{color:var(--slate)}
+#code-map-canvas .cm-group-name strong{color:var(--ink);font-size:16px;font-weight:630}
+#code-map-canvas .cm-feature{border-top:1px solid var(--line);padding:10px 14px;font-weight:600}
+#code-map-canvas .cm-caption{padding:0 15px 12px;font-size:13px;color:var(--slate)}
+#code-map-canvas .cm-caption .cm-dot,#code-map-canvas .cm-feature .cm-dot{margin-right:7px}
+#code-map-canvas .cm-grid{display:grid;grid-template-columns:1fr 1.55fr 22px 2fr 30px;align-items:center;text-align:left;width:100%;gap:10px;padding:12px 14px;border-top:1px solid var(--line);line-height:1.55}
+#code-map-canvas .cm-grid>*{min-width:0}
+#code-map-canvas .cm-columns{padding-block:7px;background:var(--paper);font-size:12px;color:var(--slate)}
+#code-map-canvas .cm-grid>:last-child{text-align:center}
+#code-map-canvas .cm-row strong{font-weight:600}
+#code-map-canvas .cm-row :is(.cm-before,.cm-after){text-wrap:balance}
+#code-map-canvas .cm-row small{display:none}
+#code-map-canvas :is(.cm-before,.cm-row>svg,.cm-code-icon){color:var(--slate)}
+#code-map-canvas .cm-code-icon{display:grid;place-items:center;min-height:26px;border-radius:6px}
+#code-map-canvas .cm-row[aria-expanded=true]{background:var(--sky);box-shadow:inset 3px 0 var(--ocean)}
+#code-map-canvas .cm-row[aria-expanded=true] strong,#code-map-canvas .cm-row:hover .cm-code-icon{color:var(--ocean)}
+#code-map-canvas .cm-row[aria-expanded=true] .cm-code-icon{color:var(--ocean);background:var(--box)}
+#code-map-canvas .cm-panel{padding:10px 13px 13px;border-top:1px solid var(--line)}
+#code-map-canvas .cm-tools{justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+#code-map-canvas .cm-tools strong svg{color:var(--ocean)}
+#code-map-canvas .cm-review .cm-modes{padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--paper);gap:2px}
+#code-map-canvas .cm-modes button{padding:5px 10px;font-size:12px;border-radius:5px;color:var(--slate)}
+#code-map-canvas .cm-modes button[aria-pressed=true]{background:var(--box);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+#code-map-canvas .cm-patch{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+#code-map-canvas .cm-select{max-width:100%;margin-bottom:10px}
+#code-map-canvas .cm-pathbar:first-child{border-top:none}
+#code-map-canvas .cm-review button{outline-offset:-3px}
+@media(pointer:coarse){
+ #code-map-canvas .cm-review button{min-height:44px}
+}
+@container cc (max-width:520px){
+ #code-map-canvas .cm-fold{grid-template-columns:minmax(0,1fr) 16px;padding:11px}
+ #code-map-canvas .cm-fold .cm-identity{grid-row:2;grid-column:1;padding-left:17px}
+ #code-map-canvas .cm-group-name{flex-wrap:wrap}
+ #code-map-canvas .cm-counts strong{font-size:16px}
+ #code-map-canvas .cm-columns,#code-map-canvas .cm-row>svg{display:none}
+ #code-map-canvas .cm-row{grid-template-columns:minmax(0,1fr) 30px;gap:5px;padding:10px;font-size:13px}
+ #code-map-canvas .cm-row strong{font-size:14px}
+ #code-map-canvas .cm-code-icon{grid-column:2;grid-row:1}
+ #code-map-canvas .cm-row :is(.cm-before,.cm-after){grid-column:1/-1;display:grid;grid-template-columns:48px minmax(0,1fr)}
+ #code-map-canvas .cm-row small{display:block;color:var(--slate);font-size:12px}
+ #code-map-canvas .cm-panel{padding:8px}
 }
 #code-map-canvas .cm-review article{padding:0;overflow:hidden}
 #code-map-canvas .cm-head{padding:15px 16px 12px}
 #code-map-canvas .cm-head h2{margin:0}
-#code-map-canvas .cm-overline,#code-map-canvas .cm-identity,#code-map-canvas .cm-filehead,#code-map-canvas .cm-pathbar,#code-map-canvas .cm-totals{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-width:0}
-#code-map-canvas .cm-overline,#code-map-canvas .cm-filehead,#code-map-canvas .cm-pathbar{justify-content:space-between}
+#code-map-canvas :is(.cm-overline,.cm-identity,.cm-pathbar,.cm-totals){display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-width:0}
+#code-map-canvas :is(.cm-overline,.cm-pathbar){justify-content:space-between}
 #code-map-canvas .cm-identity{font-size:12px;color:var(--slate);gap:7px}
 #code-map-canvas .cm-hash{font:12px var(--code);color:var(--slate)}
 #code-map-canvas .cm-totals{gap:9px;font:600 12px var(--code)}
 #code-map-canvas .cm-added{color:var(--cm-add)}
 #code-map-canvas .cm-deleted{color:var(--cm-del)}
-#code-map-canvas .cm-intro{margin:6px 0 12px;font-size:13px;line-height:1.6;color:var(--slate)}
-#code-map-canvas .cm-filehead>label:first-child{display:grid;min-width:0;max-width:100%;flex:1 1 280px}
-#code-map-canvas .cm-filehead select{min-width:0;max-width:100%}
-#code-map-canvas .cm-filehead [hidden]{display:none}
+#code-map-canvas .cm-intro{margin-top:6px;font-size:13px;line-height:1.6;color:var(--slate)}
 #code-map-canvas .cm-pathbar{border-top:1px solid var(--line);padding:9px 15px;background:var(--paper);font:12px/1.5 var(--code);color:var(--slate)}
 #code-map-canvas .cm-path{min-width:0;flex:1 1 185px;overflow-wrap:anywhere}
 #code-map-canvas .cm-path b{color:var(--ink);font-weight:600}
@@ -263,8 +314,6 @@ const {tree, startup, flow, related, version, revision, counts, diffId} = __CODE
 const find = selector => root.querySelector(selector);
 const board = find('.ac-paper'), crumbs = find('.ac-crumbs'), jump = find('.ac-jump');
 const ref = find('.ac-ref'), status = find('.ac-depth');
-find('.ac-name').textContent = tree.name + ' · 项目结构';
-find('.ac-version').textContent = version;
 const safe = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const icon = name => '<i data-lucide="' + safe(name) + '" aria-hidden="true"></i>';
 const nodes = new Map(), names = new Map(), links = new Map();
@@ -328,18 +377,41 @@ const markNames = {changed:'实际改动', impact:'可能影响'};
 function markedName(item) {
   return dot(item.mark) + safe(item.name);
 }
-// 复用原节点的导航和源码。汇总到上层的标记不单独算作一项改动。
-let review = null;
+// 同一文件可能归属多个功能。用首行的原、新行号合并相同的 Git 差异块。
+function moduleFiles(items) {
+  const files = new Map();
+  for (const item of items) for (const f of item.comparison?.files || []) {
+    if (!files.has(f.path)) files.set(f.path, {...f,blocks:new Map()});
+    const file = files.get(f.path);
+    for (const h of f.hunks) file.blocks.set(h[0].slice(0,2).join(':'),h);
+  }
+  const start = h => h[0][0] || h[0][1];
+  return [...files.values()].map(({blocks,path,label}) => {
+    const hunks = [...blocks.values()].sort((a,b) => start(a)-start(b));
+    const rows = hunks.flat();
+    return {path,label,hunks,plus:rows.filter(([i]) => !i).length,minus:rows.filter(([,j]) => !j).length};
+  });
+}
+let review = null, selected = null;
+const groups = new Map(), points = new Map(), collapsed = new Set();
 if (diffId) {
-  const paths = [...nodes.values()].filter(x => x.comparison || x.impact).map(x => trail(x).slice(1));
-  const first = paths[0][0];
-  const common = paths.every(path => path.length > 1 && path[0] === first);
-  const children = paths.map(path => ({
-    ...path.at(-1), name: path.slice(common ? 1 : 0).map(x => x.name).join(' / ')
-  }));
-  review = {id:'changes', name:'改动模块', icon:'file-diff', hub:common ? first.name : '改动模块', children};
-  const impacted = children.filter(x => x.impact).length;
-  review.summary = (children.length - impacted) + ' 项改动' + (impacted ? ' · ' + impacted + ' 项可能影响' : '');
+  const items = [...nodes.values()].filter(x => x.comparison || x.impact);
+  const {base,head} = items.find(x => x.comparison).comparison;
+  review = {id:'changes', name:'本次改动', range:base + ' → ' + head};
+  for (const item of items) {
+    const module = trail(item)[1];
+    if (!groups.has(module.id)) groups.set(module.id,{module,items:[]});
+    const group = groups.get(module.id);
+    group.items.push(item);
+    item.comparison?.points?.forEach((point,n) => {
+      points.set(item.id + ':' + n,{point,item,group});
+    });
+  }
+  for (const group of groups.values()) group.files = moduleFiles(group.items);
+  const impacted = items.filter(x => x.impact).length;
+  const changed = items.reduce((n,x) => n + (x.comparison?.points?.length || Number(!!x.comparison)),0);
+  review.summary = changed + ' 项改动' + (impacted ? ' · ' + impacted + ' 项可能影响' : '');
+  review.files = new Set([...groups.values()].flatMap(g => g.files.map(f => f.path))).size;
   find('.ac-legend').innerHTML = (impacted ? ['changed','impact'] : ['changed']).map(mark =>
     '<span class="ac-smallmark">' + dot(mark) + markNames[mark] + '</span>').join('');
   nodes.set(review.id, review);
@@ -438,72 +510,121 @@ function diffText(text, other) {
   return safe(a.slice(0,start).join('')) + '<mark>' + safe(a.slice(start,a.length-tail).join('')) +
     '</mark>' + safe(a.slice(a.length-tail).join(''));
 }
-function diffLine([i,j,text], other) {
+function diffLine([i,j,text], other, highlight) {
+  const content = highlight && text.includes(highlight) ?
+    text.split(highlight).map(safe).join('<mark>' + safe(highlight) + '</mark>') : diffText(text,other);
   const klass = !i ? 'cm-add' : !j ? 'cm-del' : '';
   const sign = !i ? '+' : !j ? '−' : '';
   return '<div class="cm-line ' + klass + '"><span class="cm-ln">' + (i || '') +
     '</span><span class="cm-ln">' + (j || '') + '</span><span class="cm-sign">' + sign +
-    '</span><span class="cm-src">' + diffText(text,other) + '</span></div>';
+    '</span><span class="cm-src">' + content + '</span></div>';
 }
 function diffBreak(label) {
   return '<div class="cm-break"><span>···</span><span>' + safe(label) + '</span></div>';
 }
-function isKey(f,[i,j]) {
-  if (i && j) return false;
-  if (!f.key) return true;
-  return f.key[i ? 'old' : 'new']?.some(([lo,hi]) => lo <= (i || j) && (i || j) <= hi);
-}
-function canFold(f) {
-  return f.hunks.some(h => h.some(row => !isKey(f,row)));
-}
-function diffLines(f, compact) {
-  let body = '', skipped = 0, gap = false;
-  const folded = () => diffBreak('已折叠 ' + skipped + ' 行改动');
-  for (const h of f.hunks) {
-    gap = true;
-    const removed = h.filter(([i,j]) => !j), added = h.filter(([i]) => !i);
+function diffLines(file, key, highlight) {
+  const chunks = [];
+  for (const h of file.hunks) {
+    const removed = h.filter(([,j]) => !j), added = h.filter(([i]) => !i);
     const pair = removed.length === 1 && added.length ? [removed[0],added.at(-1)] :
       added.length === 1 && removed.length ? [removed.at(-1),added[0]] : [];
+    const inRange = (ranges,no) => ranges?.some(([lo,hi]) => lo <= no && no <= hi);
+    let block = '';
     for (const row of h) {
       const [i,j] = row;
-      if (compact && !isKey(f,row)) {
-        if (!i || !j) skipped++;
-        gap = true;
+      // 按两侧的源码行号找相邻上下文，替换时另一侧的增删行可能夹在中间。
+      const visible = !key || (i && j ?
+        inRange(key.old,i-1) || inRange(key.old,i+1) || inRange(key.new,j-1) || inRange(key.new,j+1) :
+        inRange(i ? key.old : key.new,i || j));
+      if (!visible) {
+        if (block) chunks.push(block);
+        block = '';
         continue;
       }
-      if (skipped) body += folded();
-      else if (gap && body) body += diffBreak('未改动的代码');
       const other = row === pair[0] ? pair[1] : row === pair[1] ? pair[0] : null;
-      body += diffLine(row,other?.[2]);
-      gap = false;
-      skipped = 0;
+      block += diffLine(row,other?.[2],i && j ? null : highlight);
     }
+    if (block) chunks.push(block);
   }
-  return body + (skipped ? folded() : '');
+  return chunks.join(diffBreak(key ? '省略中间代码' : '未改动的代码'));
 }
-function patchView() {
-  const f = current.comparison.files[diffFile], parts = f.path.split('/'), filename = parts.pop();
-  const compact = canFold(f) && keyLines;
+function patchView(f, part) {
+  const parts = f.path.split('/'), filename = parts.pop();
   const path = parts.length ? safe(parts.join('/')) + '/' : '';
   return '<div class="cm-pathbar"><span class="cm-path">' + path + '<b>' + safe(filename) +
-    '</b></span>' + totals([f]) + '</div><div class="cm-code"><div class="cm-line cm-labels">' +
-    '<span>原</span><span>新</span><span>' + (compact ? '关键改动' : '逐行差异') +
-    '</span></div>' + diffLines(f,compact) + '</div>';
+    '</b></span>' + (part ? safe(part.label || '') : totals([f])) +
+    '</div><div class="cm-code"><div class="cm-line cm-labels"><span>原</span><span>新</span><span>' +
+    (part ? '关键代码' : '逐行差异') + '</span></div>' + diffLines(f,part?.key,part?.highlight) + '</div>';
+}
+function panelFiles() {
+  const entry = points.get(selected);
+  return current === review ? entry.group.files : current.comparison.files;
+}
+function diffPanel(point) {
+  const files = panelFiles(), file = files[diffFile];
+  const evidence = point?.evidence || (file.key ? [file] : null);
+  const compact = evidence && keyLines;
+  const modes = evidence ? '<div class="cm-modes">' + ['关键代码','完整 Diff'].map((label,i) =>
+    '<button type="button" class="cursor-interaction" data-mode="' + i +
+    '" aria-pressed="' + (keyLines === !i) + '">' + label + '</button>').join('') + '</div>' : '';
+  const picker = files.length > 1 && !(point && compact) ?
+    '<select aria-label="查看文件差异" class="form-select cm-select">' +
+    files.map((f,n) => '<option value="' + n + '"' + (n === diffFile ? ' selected' : '') +
+      '>' + safe(f.label ? f.label + ' · ' + f.path.split('/').pop() : f.path) + '</option>').join('') + '</select>' : '';
+  const sources = point ? points.get(selected).item.comparison.files : files;
+  const body = compact ? evidence.map(part =>
+    patchView(sources.find(f => f.path === part.path),part)).join('') : patchView(file);
+  return '<div class="cm-panel"><div class="cm-tools"><strong>' + icon('file-diff') +
+    safe(point?.name || '文件差异') + '</strong>' + modes + '</div>' + picker +
+    '<div class="cm-patch" aria-live="polite">' + body + '</div></div>';
+}
+function pointTable(item) {
+  return '<div class="cm-table"><div class="cm-grid cm-columns" aria-hidden="true">' +
+    '<span>改动点</span><span>修改前</span><span></span><span>修改后</span><span>代码</span></div>' +
+    item.comparison.points.map((point,n) => {
+      const id = item.id + ':' + n, open = selected === id;
+      return '<button type="button" class="cm-grid cm-row cursor-interaction" data-point="' + id +
+        '" aria-expanded="' + open + '"><strong>' + icon(point.icon || 'git-compare') + safe(point.name) +
+        '</strong><span class="cm-before"><small>修改前</small>' + safe(point.before) +
+        '</span>' + icon('arrow-right') + '<span class="cm-after"><small>修改后</small>' +
+        safe(point.after) + '</span><span class="cm-code-icon">' + icon('code-xml') + '</span></button>' +
+        (open ? diffPanel(point) : '');
+    }).join('') + '</div>';
+}
+function reviewGroup({module,items,files}) {
+  const folded = collapsed.has(module.id);
+  const path = item => trail(item).slice(2).map(x => x.name).join(' / ');
+  const single = items.length === 1 && !!items[0].comparison?.points;
+  const caption = single && path(items[0]) ? icon('chevron-right') + safe(path(items[0])) : '';
+  const counts = files.length ? files.length + ' 个文件' + totals(files) : '可能影响';
+  const header = '<button type="button" class="cm-fold cursor-interaction" data-fold="' + module.id +
+    '" aria-expanded="' + !folded + '"><span class="cm-group-name"><strong>' + markedName(module) +
+    '</strong>' + caption + '</span><span class="cm-identity">' + counts + '</span>' +
+    icon(folded ? 'chevron-right' : 'chevron-down') + '</button>';
+  const body = items.map(item => {
+    const name = path(item) || item.name;
+    if (folded) return '<div class="cm-caption">' + (single ? '' : dot(item.mark) + safe(name) + ' · ') +
+      safe(item.impact || item.role || item.comparison.files.length + ' 个文件改动') + '</div>';
+    if (!item.comparison?.points) return tile({...item,name});
+    return (single ? '' : '<div class="cm-feature">' + dot(item.mark) + safe(name) + '</div>') + pointTable(item);
+  }).join('');
+  return '<section class="cm-group">' + header + body + '</section>';
+}
+function reviewBoard() {
+  const fold = !collapsed.size;
+  return '<div class="cm-review cm-list"><div class="cm-counts"><strong>' + groups.size +
+    ' 个模块 · ' + review.summary + '</strong><span>' + review.files + ' 个文件</span>' +
+    (groups.size > 1 ? '<button type="button" class="cursor-interaction" data-fold="all">' +
+      icon(fold ? 'chevrons-down-up' : 'chevrons-up-down') + (fold ? '全部收起' : '全部展开') + '</button>' : '') +
+    '</div>' + [...groups.values()].map(reviewGroup).join('') + '</div>';
 }
 function diffDetail(item) {
-  const {base,head,files} = item.comparison;
-  const opts = files.map((f,n) => '<option value="' + n + '"' + (n === diffFile ? ' selected' : '') +
-    '>' + safe(f.label ? f.label + ' · ' + f.path.split('/').pop() : f.path) + '</option>').join('');
-  const fold = canFold(files[diffFile]);
+  const {base,head,files,points} = item.comparison;
   return '<article><div class="cm-head"><div class="cm-overline"><h2>' + markedName(item) +
     '</h2><div class="cm-identity"><span class="cm-hash">' + safe(base) + ' → ' + safe(head) +
     '</span><span>·</span><span>' + files.length + ' 个文件</span>' + totals(files) + '</div></div>' +
-    '<div class="cm-intro">' + safe(item.role || '') + '</div><div class="cm-filehead">' +
-    '<label><span class="sr-only">查看文件差异</span><select aria-label="查看文件差异" class="form-select cm-select">' +
-    opts + '</select></label><label class="form-check cm-compact"' + (fold ? '' : ' hidden') +
-    '><input type="checkbox" class="form-check-input cm-mode"' + (keyLines ? ' checked' : '') +
-    '><span class="form-check-label">只看关键行</span></label></div></div>' +
-    '<div class="cm-patch" aria-live="polite">' + patchView() + '</div></article>';
+    '<div class="cm-intro">' + safe(item.role || '') + '</div></div>' +
+    (points ? pointTable(item) : diffPanel()) + '</article>';
 }
 function sourceDetail(item) {
   const sources = item.groupOnly ? item.parent.groupSources : item.sources;
@@ -533,7 +654,9 @@ function paint(keyboard = false) {
   jump.innerHTML = current.directory ? icon('route') + current.directory.name +
     '（' + current.directory.children.length + '）' : current.catalog && current !== flow ?
     icon('route') + '全部流程' : icon('layout-grid') + '全部模块';
-  board.innerHTML = current.children ? branches(current) : detail(current);
+  find('.ac-name').textContent = tree.name + (current === review ? ' / Code Map' : ' · 项目结构');
+  find('.ac-version').textContent = current === review ? review.range : version;
+  board.innerHTML = current === review ? reviewBoard() : current.children ? branches(current) : detail(current);
   const owner = path.slice().reverse().find(x => links.has(x));
   ref.hidden = !owner;
   ref.innerHTML = owner ? '<span>' + safe(owner === current ? '关联模块' : owner.name + ' · 关联模块') +
@@ -545,11 +668,30 @@ function paint(keyboard = false) {
     current.comparison ? '功能差异' : current.impact ? '可能影响' : '源码定位';
   window.lucide?.createIcons({attrs:{width:16,height:16}});
   draw();
-  if (keyboard) (find('.ac-tile') || find('.ac-back'))?.focus({preventScroll:true});
+  if (keyboard) (find('.cm-fold') || find('.ac-tile') || find('.ac-back'))?.focus({preventScroll:true});
 }
 root.addEventListener('click', e => {
   const el = e.target.closest('button');
   if (!el) return;
+  const {fold,point,mode} = el.dataset || {};
+  if (fold || point || mode) {
+    if (fold) {
+      if (fold === 'all') {
+        if (collapsed.size) collapsed.clear();
+        else for (const id of groups.keys()) collapsed.add(id);
+      } else if (!collapsed.delete(fold)) collapsed.add(fold);
+      if (selected && collapsed.has(points.get(selected).group.module.id)) selected = null;
+    } else if (point) {
+      selected = selected === point && keyLines ? null : point;
+      keyLines = true;
+      if (selected) diffFile = panelFiles().findIndex(f => f.path === points.get(point).point.evidence[0].path);
+    } else keyLines = mode === '0';
+    paint();
+    if (e.detail === 0) find(fold ? '[data-fold="' + fold + '"]' : point ?
+      '[data-point="' + point + '"]' : '[data-mode="' + mode + '"]')?.focus({preventScroll:true});
+    savePosition();
+    return;
+  }
   const next = el === jump ? current.directory || (current.catalog && current !== flow ? flow : tree)
     : nodes.get(el.dataset.go);
   if (!next || next === current) return;
@@ -558,6 +700,7 @@ root.addEventListener('click', e => {
   else if (trail(current).includes(next)) history = trail(next).slice(0,-1);
   else history = history.concat(current).slice(-14);
   current = next;
+  selected = null;
   diffFile = 0;
   keyLines = true;
   paint(e.detail === 0);
@@ -565,20 +708,23 @@ root.addEventListener('click', e => {
 });
 function savePosition() {
   const path = trail(current).map(x => x.name);
-  const file = current.comparison?.files[diffFile];
+  const entry = points.get(selected);
+  let file;
+  if (entry) file = keyLines ? entry.point.evidence[0] : panelFiles()[diffFile];
+  else if (current.comparison && !current.comparison.points) file = current.comparison.files[diffFile];
   window.openai?.setWidgetState?.({
-    modelContent:{版本:revision,路径:path,...(file ? {差异:current.comparison.head,文件:file.path} : {})},
-    privateContent:{path:current === review ? [] : path,history:history.map(x => x.id),revision,diffId,diffFile,keyLines}
+    modelContent:{版本:current === review ? review.range : revision,路径:entry ? trail(entry.item).map(x => x.name) : path,
+      ...(entry ? {改动点:entry.point.name,视图:keyLines ? '关键代码' : '完整 Diff'} : {}),
+      ...(file ? {差异:(entry?.item || current).comparison.head,文件:file.path} : {})},
+    privateContent:{path:current === review ? [] : path,history:history.map(x => x.id),revision,diffId,
+      diffFile,keyLines,selected,collapsed:[...collapsed]}
   })?.catch(() => {});
 }
 root.addEventListener('change', e => {
-  if (!current.comparison) return;
-  if (e.target.matches('.cm-select')) diffFile = Number(e.target.value);
-  else if (e.target.matches('.cm-mode')) keyLines = e.target.checked;
-  else return;
-  const f = current.comparison.files[diffFile];
-  find('.cm-compact').hidden = !canFold(f);
-  find('.cm-patch').innerHTML = patchView();
+  if (!e.target.matches('.cm-select')) return;
+  diffFile = Number(e.target.value);
+  paint();
+  find('.cm-select')?.focus?.({preventScroll:true});
   savePosition();
 });
 function restore(state) {
@@ -597,7 +743,15 @@ function restore(state) {
     }
     if (Array.isArray(saved.history)) history = saved.history.slice(-14).map(k => nodes.get(k)).filter(Boolean);
   }
-  diffFile = Number.isInteger(saved.diffFile) && current.comparison?.files[saved.diffFile] ? saved.diffFile : 0;
+  collapsed.clear();
+  for (const id of groups.keys()) {
+    if (Array.isArray(saved.collapsed) ? saved.collapsed.includes(id) : groups.size >= 3) collapsed.add(id);
+  }
+  const entry = points.get(saved.selected);
+  selected = entry && (current === review ? !collapsed.has(entry.group.module.id) : entry.item === current)
+    ? saved.selected : null;
+  const files = selected ? panelFiles() : current.comparison?.files;
+  diffFile = Number.isInteger(saved.diffFile) && files?.[saved.diffFile] ? saved.diffFile : 0;
   keyLines = saved.keyLines !== false;
   paint();
 }

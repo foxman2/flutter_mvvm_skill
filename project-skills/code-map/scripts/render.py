@@ -285,6 +285,22 @@ def read_patch(name, base, head):
     return patch.decode()
 
 
+def check_key(key, file):
+    """关键行只能指向本次选中的增删行，不能借用同文件的其他改动。"""
+    name = file["path"]
+    if not isinstance(key, dict) or not key or set(key) - {"old", "new"}:
+        raise ValueError(f"Invalid key lines for {name}")
+    for side, ranges in key.items():
+        column = 0 if side == "old" else 1
+        changed = {row[column] for h in file["hunks"] for row in h if row[1-column] is None}
+        if not isinstance(ranges, list) or not ranges:
+            raise ValueError(f"Invalid key lines for {name}")
+        for pair in ranges:
+            if (not isinstance(pair, list) or len(pair) != 2 or any(type(n) is not int for n in pair)
+                    or pair[0] > pair[1] or not changed.issuperset(pair)):
+                raise ValueError(f"Key lines outside the selected diff for {name}")
+
+
 def file_diff(item, base, head):
     if isinstance(item, str):
         item = {"path": item}
@@ -309,18 +325,40 @@ def file_diff(item, base, head):
             raise ValueError(f"Invalid hunk selection for {name}")
         hunks = [h for i, h in enumerate(hunks, 1) if i in selected]
     rows = [line for hunk in hunks for line in hunk]
-    key = item.get("key")
-    if key is not None:
-        if not isinstance(key, dict) or not key or set(key) - {"old", "new"}:
-            raise ValueError(f"Invalid key lines for {name}")
-        for side, ranges in key.items():
-            changed = {i if side == "old" else j for i, j, _ in rows if i is None or j is None}
-            if not ranges or any(not (0 < lo <= hi and lo in changed and hi in changed)
-                                 for lo, hi in ranges):
-                raise ValueError(f"Key lines outside the selected diff for {name}")
-    return dict(path=name, label=item.get("label"), hunks=hunks, key=key,
-                plus=sum(i is None for i, _, _ in rows),
-                minus=sum(j is None for _, j, _ in rows))
+    file = dict(path=name, label=item.get("label"), hunks=hunks, key=item.get("key"),
+                plus=sum(i is None for i, _, _ in rows), minus=sum(j is None for _, j, _ in rows))
+    if file["key"] is not None:
+        check_key(file["key"], file)
+    return file
+
+
+def change_points(points, files):
+    """前后描述来自核对结果。每段证据只引用既有 Git 差异，不接收代码正文。"""
+    if not isinstance(points, list) or not points:
+        raise ValueError("Expected nonempty change points")
+    by_path = {f["path"]: f for f in files}
+    result = []
+    for point in points:
+        if not isinstance(point, dict) or not all(
+                isinstance(point.get(k), str) and point[k].strip() for k in ("name", "before", "after")):
+            raise ValueError("Each point needs a name, before and after")
+        evidence = point.get("evidence")
+        if not isinstance(evidence, list) or not evidence:
+            raise ValueError(f"Missing evidence for {point['name']}")
+        parts = []
+        for part in evidence:
+            file = by_path.get(part.get("path")) if isinstance(part, dict) else None
+            if not file:
+                raise ValueError(f"Evidence must reference a selected file for {point['name']}")
+            key = part.get("key", file["key"])
+            check_key(key, file)
+            if "highlight" in part and not isinstance(part["highlight"], str):
+                raise ValueError(f"Expected text to highlight for {point['name']}")
+            parts.append(dict(path=file["path"], key=key, label=part.get("label") or file["label"],
+                              highlight=part.get("highlight")))
+        result.append(dict(name=point["name"], before=point["before"], after=point["after"],
+                           icon=point.get("icon"), evidence=parts))
+    return result
 
 
 def review_target(data, item, extra):
@@ -360,7 +398,12 @@ def attach_changes(data, spec):
         files = [file_diff(item, base, head) for item in change["files"]]
         if not files or len({f["path"] for f in files}) != len(files):
             raise ValueError("Each change needs a nonempty list of distinct files")
-        node["comparison"] = dict(base=base[:7], head=head[:7] if head else "工作区", files=files)
+        comparison = dict(base=base[:7], head=head[:7] if head else "工作区", files=files)
+        if "points" in change:
+            comparison["points"] = change_points(change["points"], files)
+            if not isinstance(change.get("summary"), str) or not change["summary"].strip():
+                raise ValueError("Summarize the change for the collapsed module")
+        node["comparison"] = comparison
         if change.get("summary"):
             node["role"] = change["summary"]
     for impact in spec.get("impacts", []):
