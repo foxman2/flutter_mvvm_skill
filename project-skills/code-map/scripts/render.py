@@ -16,6 +16,7 @@ from pathlib import Path
 
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/canvas.html"
+ANTIGRAVITY_TEMPLATE = Path(__file__).resolve().parents[1] / "templates/antigravity.html"
 DESIGN = Path("docs/code-map/modules.json")
 CACHE = Path(".code-map")
 VIEW = CACHE / "canvas.html"
@@ -436,6 +437,15 @@ def render(design, version, files, changes=None):
     return data, not model.missing
 
 
+def wrap_antigravity(data):
+    """将固定画布原样包入 Antigravity 宿主适配壳，不改动 canvas.html 与本地缓存。"""
+    shell = ANTIGRAVITY_TEMPLATE.read_text(encoding="utf-8")
+    marker = "<!-- __CODE_MAP_CANVAS__ -->"
+    if shell.count(marker) != 1:
+        raise ValueError("Invalid Antigravity shell template")
+    return shell.replace(marker, data.decode("utf-8"), 1).encode("utf-8")
+
+
 def main():
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
@@ -445,6 +455,8 @@ def main():
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, help="New absolute output path outside the project")
+    parser.add_argument("--antigravity", action="store_true",
+                        help="Wrap output in the minimal Antigravity HTML shell (cache stays raw)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--cache", action="store_true", help="Save a validated full canvas on miss")
     mode.add_argument("--diff", type=argparse.FileType("r", encoding="utf-8"),
@@ -481,8 +493,9 @@ def main():
             atomic_write(VIEW, data)
             atomic_write(INDEX, manifest(key, data))
             result += " SAVED"
+    output = wrap_antigravity(data) if args.antigravity else data
     with args.out.open("xb") as out:
-        out.write(data)
+        out.write(output)
     print(result, version, args.out)
 
 

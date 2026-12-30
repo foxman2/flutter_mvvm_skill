@@ -75,7 +75,7 @@ JSON
 python3 -I "$SKILL_DIR/scripts/render.py" "$OUT"
 ```
 
-- `HIT` 直接复用，`MISS` 已从共享设计和当前源码重建。支持 `visualize` 的环境按 `visualize` 规范展示 `OUT`；支持 HTML 制品内嵌的环境（如 Antigravity）将 `OUT` 原样包入最小 HTML 制品壳（仅做宿主主题变量与离线 SVG 图标适配，不改动 `canvas.html` 界面），通过 `<agent-embed>` 直接在对话中展示并提供制品链接。检查待核实项，不把分组入口当作细分功能的实现。报错时先检查输入和模板，不能拿过期结果代替。
+- `HIT` 直接复用，`MISS` 已从共享设计和当前源码重建。支持 `visualize` 的环境按 `visualize` 规范展示 `OUT`；支持 HTML 制品内嵌的环境（如 Antigravity）可附加 `--antigravity`（可与 `--cache` 或 `--diff -` 组合），按 [antigravity.html](templates/antigravity.html) 将画布原样包入最小 HTML 宿主壳（映射 `--viz-series-1`/`--viz-series-3`/`--red`/`--green`/`--yellow`、补充 `.cursor-interaction`/`.form-select` 样式并提供离线 `window.lucide` SVG 图标，不改动 `canvas.html` 界面与原始缓存），再写入制品目录并通过 `<agent-embed>` 直接在对话中展示、附制品链接。检查待核实项，不把分组入口当作细分功能的实现。报错时先检查输入和模板，不能拿过期结果代替。
 - 默认只读取项目。获准更新缓存时在命令末尾加 `--cache`。`SAVED` 表示已写入 `.code-map/canvas.html` 和 `.code-map/cache/index.json`，不影响补图进度。只缓存源码范围完整、入口可核验的 Git 工作树总览，项目须忽略 `/.code-map/` 且设计可纳入 Git。
 - 用户要求清空画布缓存时，只删除上述两项，保留 `.code-map/cache/reviewed`。重建后再读取一次，核对两次画布内容一致。
 - 临时高亮和历史回放仅用于当次展示，不写入模板或缓存。

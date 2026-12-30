@@ -1,10 +1,12 @@
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -256,3 +258,82 @@ assert.match(board(), /邮件登录/);
         self.assertEqual(len(data["startup"]["children"]), 7)
         self.assertEqual(data["related"]["首页"][0], "产品预览列表")
         self.assertIsNone(data["flow"])
+
+    def test_antigravity_wraps_canvas_verbatim_and_keeps_cache_raw(self):
+        _, raw, _ = self.render()
+        shell_before, shell_after = (
+            self.skill / "templates/antigravity.html"
+        ).read_text(encoding="utf-8").split("<!-- __CODE_MAP_CANVAS__ -->")
+
+        def run_raw(*flags, stdin=None):
+            output = self.base / "antigravity_out.html"
+            output.unlink(missing_ok=True)
+            result = subprocess.run(
+                [sys.executable, "-I", self.skill / "scripts/render.py", output, *flags],
+                cwd=self.project, text=True, encoding="utf-8", input=stdin,
+                capture_output=True, check=True,
+            )
+            return result.stdout, output.read_text(encoding="utf-8")
+
+        status, cold_wrapped = run_raw("--cache", "--antigravity")
+        self.assertIn("MISS SAVED", status)
+        self.assertEqual(self.cache.joinpath("canvas.html").read_text(encoding="utf-8"), raw)
+        self.assertEqual(cold_wrapped, shell_before + raw + shell_after)
+
+        status, warm_wrapped = run_raw("--antigravity")
+        self.assertIn("HIT", status)
+        self.assertEqual(warm_wrapped, cold_wrapped)
+
+        # Ensure raw mode can still reuse the cache saved during --cache --antigravity.
+        status, warm_raw, _ = self.render()
+        self.assertIn("HIT", status)
+        self.assertEqual(warm_raw, raw)
+
+        # Verify --antigravity composes cleanly with --diff -.
+        self.source.write_text("class Login:\n    def send(self):\n        confirm()\n        notify()\n")
+        diff_spec = json.dumps({
+            "changes": [{
+                "feature": ["账号", "登录", "验证", "确认"],
+                "summary": "确认后补充通知步骤。",
+                "files": ["src/login.py"],
+                "points": [{
+                    "name": "补发通知",
+                    "before": "确认后直接结束",
+                    "after": "确认后调用 notify()",
+                    "evidence": [{"path": "src/login.py", "key": {"new": [[4, 4]]}}],
+                }],
+            }],
+        })
+        _, raw_diff = run_raw("--diff", "-", stdin=diff_spec)
+        _, wrapped_diff = run_raw("--antigravity", "--diff", "-", stdin=diff_spec)
+        self.assertEqual(wrapped_diff, shell_before + raw_diff + shell_after)
+
+    def test_antigravity_shell_covers_canvas_css_vars_and_icons(self):
+        canvas_txt = (self.skill / "templates/canvas.html").read_text(encoding="utf-8")
+        render_txt = (self.skill / "scripts/render.py").read_text(encoding="utf-8")
+        shell_txt = (self.skill / "templates/antigravity.html").read_text(encoding="utf-8")
+
+        vars_used = set(re.findall(r"var\((--[a-z0-9-]+)", canvas_txt))
+        vars_canvas = set(re.findall(r"(--[a-z0-9-]+)\s*:", canvas_txt))
+        vars_shell = set(re.findall(r"(--[a-z0-9-]+)\s*:", shell_txt))
+        # --background / --foreground are provided by Antigravity; --font-size-base has a CSS fallback.
+        missing_vars = (vars_used - vars_canvas - vars_shell) - {
+            "--background", "--foreground", "--font-size-base",
+        }
+        self.assertEqual(missing_vars, set())
+
+        icon_defs = dict(re.findall(r"'([a-z0-9-]+)':\s*'([^']+)'", shell_txt))
+        self.assertIn("info", icon_defs)
+        for name, body in icon_defs.items():
+            ET.fromstring(f'<svg xmlns="http://www.w3.org/2000/svg">{body}</svg>')
+
+        needed_icons = set(re.findall(r'data-lucide="([a-z0-9-]+)"', canvas_txt))
+        for expr in re.findall(r"icon\(([^)]+)\)", canvas_txt):
+            needed_icons.update(re.findall(r"'([a-z0-9-]+)'", expr))
+        for expr in re.findall(r'"icon":\s*([^\n}]+)', render_txt):
+            needed_icons.update(m for m in re.findall(r'"([a-z0-9-]+)"', expr) if m != "files")
+        self.assertEqual(needed_icons - set(icon_defs), set())
+
+        if shutil.which("node"):
+            script = re.search(r"<script>([\s\S]*?)</script>", shell_txt).group(1)
+            subprocess.run(["node", "--check"], input=script, text=True, encoding="utf-8", check=True)
