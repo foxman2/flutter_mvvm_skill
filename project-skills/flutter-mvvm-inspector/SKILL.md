@@ -9,7 +9,7 @@ description: >-
 只操作 helper 管理的当前项目实例。在 Flutter 项目根目录运行：
 
 ```bash
-RUNTIME=".codex/skills/flutter-mvvm-inspector/scripts/flutter_runtime.py"
+RUNTIME=".agents/skills/flutter-mvvm-inspector/scripts/flutter_runtime.py"
 ```
 
 ## 启动调试

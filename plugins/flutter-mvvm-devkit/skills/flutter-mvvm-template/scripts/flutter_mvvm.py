@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 import plistlib
 import re
@@ -37,7 +36,6 @@ EXCLUDED_SUFFIXES = {
     ".pyc",
     ".pyo",
 }
-PROJECT_SKILLS_REPO = "foxman2/flutter_mvvm_skill"
 
 
 class CliError(Exception):
@@ -133,9 +131,6 @@ def copy_overlay(overlay_dir: Path, target_dir: Path, replacements: dict[str, st
             continue
         destination = target_dir / item.name
         if item.is_dir():
-            if item.name == "scripts":
-                shutil.copytree(item, destination, dirs_exist_ok=True)
-                continue
             if destination.exists():
                 shutil.rmtree(destination)
             shutil.copytree(item, destination)
@@ -145,36 +140,19 @@ def copy_overlay(overlay_dir: Path, target_dir: Path, replacements: dict[str, st
     replace_placeholders(target_dir, replacements)
 
 
-def copy_project_skills(target_dir: Path) -> list[str]:
+def copy_project_skills(target_dir: Path) -> None:
+    """新建项目时将技能和它们引用的公共文档一起复制到项目目录。"""
     source_dir = repo_root() / "project-skills"
     if not source_dir.is_dir():
         raise CliError(f"Project skills directory was not found: {source_dir}")
 
-    skills_dir = target_dir / ".codex" / "skills"
-    skills_dir.mkdir(parents=True, exist_ok=True)
-
-    managed_skills: list[str] = []
-    for skill_dir in sorted(source_dir.iterdir()):
-        if not skill_dir.is_dir() or not (skill_dir / "SKILL.md").is_file():
-            continue
-
-        managed_skills.append(skill_dir.name)
-        destination = skills_dir / skill_dir.name
-        if destination.exists():
-            shutil.rmtree(destination)
-        shutil.copytree(skill_dir, destination, ignore=ignored_project_asset_names)
-
-    if not managed_skills:
+    skills = [path for path in source_dir.iterdir() if (path / "SKILL.md").is_file()]
+    if not skills:
         raise CliError(f"No project skills were found in: {source_dir}")
 
-    # Shared references ship with the skills but are not discoverable skills themselves.
-    shared_source = source_dir / "shared-references"
-    shared_destination = skills_dir / "shared-references"
-    if shared_destination.exists():
-        shutil.rmtree(shared_destination)
-    if shared_source.is_dir():
-        shutil.copytree(shared_source, shared_destination, ignore=ignored_project_asset_names)
-    return managed_skills
+    skills_dir = target_dir / ".agents" / "skills"
+    for source in [*skills, source_dir / "shared-references"]:
+        shutil.copytree(source, skills_dir / source.name, ignore=ignored_project_asset_names)
 
 
 def ignored_project_asset_names(directory: str, names: list[str]) -> set[str]:
@@ -188,59 +166,6 @@ def ignored_project_asset_names(directory: str, names: list[str]) -> set[str]:
         elif path.is_file() and path.suffix in EXCLUDED_SUFFIXES:
             ignored.add(name)
     return ignored
-
-
-def ensure_update_script(target_dir: Path) -> None:
-    destination = target_dir / "scripts" / "update-codex-skills.py"
-    if not destination.is_file():
-        raise CliError(f"Codex skills updater was not copied from template assets: {destination}")
-    destination.chmod(destination.stat().st_mode | 0o755)
-
-    legacy_shell = target_dir / "scripts" / "update-codex-skills.sh"
-    if legacy_shell.exists() or legacy_shell.is_symlink():
-        legacy_shell.unlink()
-
-
-def write_project_skills_manifest(target_dir: Path, managed_skills: list[str]) -> None:
-    version = plugin_source_version()
-    manifest_dir = target_dir / ".codex"
-    manifest_dir.mkdir(parents=True, exist_ok=True)
-    manifest = {
-        "source": f"github.com/{PROJECT_SKILLS_REPO}",
-        "repo": PROJECT_SKILLS_REPO,
-        "ref": source_ref_from_plugin_version(version),
-        "version": version,
-        "installedAt": utc_timestamp(),
-        "managedSkills": managed_skills,
-    }
-    (manifest_dir / "flutter-mvvm-skills.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-
-
-def plugin_source_version() -> str:
-    manifest_path = repo_root() / ".codex-plugin" / "plugin.json"
-    if not manifest_path.is_file():
-        return "unknown"
-
-    try:
-        version = json.loads(manifest_path.read_text(encoding="utf-8"))["version"]
-    except (KeyError, json.JSONDecodeError):
-        return "unknown"
-
-    return str(version)
-
-
-def source_ref_from_plugin_version(version: str) -> str:
-    if version == "unknown":
-        return "main"
-    base_version = version.split("+", 1)[0]
-    return base_version if base_version.startswith("v") else f"v{base_version}"
-
-
-def utc_timestamp() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def replace_placeholders(target_dir: Path, replacements: dict[str, str]) -> None:
@@ -469,9 +394,7 @@ def create_project(args: argparse.Namespace) -> None:
         target_dir / "pubspec.yaml",
         overlay_dir / "template_pubspec_patch.yaml",
     )
-    managed_skills = copy_project_skills(target_dir)
-    ensure_update_script(target_dir)
-    write_project_skills_manifest(target_dir, managed_skills)
+    copy_project_skills(target_dir)
 
     pub_get_code = run(["flutter", "pub", "get"], cwd=target_dir, allow_failure=True)
     if pub_get_code != 0:

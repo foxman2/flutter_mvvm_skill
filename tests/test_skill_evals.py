@@ -87,6 +87,8 @@ class SkillEvaluationTests(unittest.TestCase):
         for name in ("pubspec.yaml", "pubspec.lock", "l10n.yaml", "analysis_options.yaml"):
             (app / name).write_text("name: demo\n")
         (app / "private.txt").write_text("excluded")
+        (app / ".agents/skills/local").mkdir(parents=True)
+        (app / ".agents/skills/local/SKILL.md").write_text("excluded")
         return app
 
     def test_code_review_enforces_scope_real_checks_and_frozen_work(self):
@@ -96,6 +98,7 @@ class SkillEvaluationTests(unittest.TestCase):
         packet = self.out / "inputs" / token
         self.assertFalse((packet / "project/private.txt").exists())
         self.assertFalse((packet / "project/.codex").exists())
+        self.assertFalse((packet / "project/.agents").exists())
         path = "lib/app.dart"
         (packet / "work/P02" / path).write_text("outside")
         self.assertNotEqual((packet / "work/P01" / path).read_text(), "outside")

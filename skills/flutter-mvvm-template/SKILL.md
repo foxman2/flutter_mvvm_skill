@@ -32,7 +32,6 @@ python3 <skill-dir>/scripts/flutter_mvvm.py create --app-name "My App" --package
 ## 生成结果
 
 - app 显示名与原生包名同步到 Flutter 和原生平台配置。
-- 项目包含 MVVM、sealed AppPage、AppContainer、l10n、real/mock API 示例、Product Preview、smoke test 和 `.codex/skills/`。
-- `scripts/update-codex-skills.py` 用于更新项目局部 skills；无参数跟随 `main`，`--version vX.Y.Z` 固定版本。
+- 项目包含 MVVM、sealed AppPage、AppContainer、l10n、real/mock API 示例、Product Preview、smoke test 和 `.agents/skills/`。
 
 需要解释生成项目的结构或边界时，读取 `references/architecture.md`。

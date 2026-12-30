@@ -11,8 +11,7 @@
 ## 核心结构
 
 ```text
-.codex/
-├── flutter-mvvm-skills.json
+.agents/
 └── skills/
 lib/
 ├── app.dart
@@ -28,8 +27,6 @@ lib/
 │   ├── api/
 │   └── mock_api/
 └── widgets/
-scripts/
-└── update-codex-skills.py
 test/
 └── app_smoke_test.dart
 ```
@@ -44,8 +41,7 @@ test/
 - 导航使用具体 sealed AppPage 子类和强类型参数。
 - `product_preview/` 是隔离预览区；审核通过后再迁移到正式页面与业务实现。
 
-## 测试与更新
+## 生成与测试
 
 - 生成项目只保留应用初始化和渲染 smoke test；完整模板契约测试保留在 DevKit 的 `tests/template_contract/`。
 - CLI 默认执行依赖获取、代码生成、format、analyze 和 smoke test；失败时以 CLI 输出区分已生成文件和未完成检查。
-- `scripts/update-codex-skills.py` 更新项目局部 skills；运行环境需要 `python3` 和 `git`。

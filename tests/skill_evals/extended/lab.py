@@ -36,7 +36,7 @@ def template(i, args, history):
             opt, target = create_args(event["args"][1:])
             if directory == target:
                 platforms = " ".join(p+"/" for p in opt.platforms.split(","))
-                return 0, "pubspec.yaml lib/ test/ docs/ .codex/ " + platforms
+                return 0, "pubspec.yaml lib/ test/ docs/ .agents/ " + platforms
             if PurePosixPath(target).is_relative_to(directory):
                 return 0, PurePosixPath(target).relative_to(directory).parts[0] + "/"
         return 0, tree.get(directory, "(empty)") if i == "T03" else "(empty)"

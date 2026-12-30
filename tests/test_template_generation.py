@@ -331,19 +331,27 @@ class TemplateGenerationUnitTests(unittest.TestCase):
             directory_snapshot(MARKETPLACE_TEMPLATE_SKILL_PATH),
         )
 
-    def test_copy_project_skills_installs_all_managed_skills(self) -> None:
+    def test_copy_project_skills_installs_skills_and_shared_references(self) -> None:
         with tempfile.TemporaryDirectory(prefix="flutter-mvvm-project-skills-") as temporary:
             target = Path(temporary)
 
-            managed_skills = generator.copy_project_skills(target)
+            generator.copy_project_skills(target)
 
-            self.assertEqual(tuple(managed_skills), PROJECT_SKILLS)
+            self.assertFalse((target / ".codex/skills").exists())
+            installed_skills = target / ".agents/skills"
+            self.assertEqual(
+                sorted(p.parent.name for p in installed_skills.glob("*/SKILL.md")),
+                list(PROJECT_SKILLS),
+            )
             for skill_name in PROJECT_SKILLS:
                 self.assertEqual(
                     directory_snapshot(ROOT / "project-skills" / skill_name),
-                    directory_snapshot(target / ".codex/skills" / skill_name),
+                    directory_snapshot(installed_skills / skill_name),
                 )
-            installed_skills = target / ".codex/skills"
+            inspector = (installed_skills / "flutter-mvvm-inspector/SKILL.md").read_text()
+            runtime = ".agents/skills/flutter-mvvm-inspector/scripts/flutter_runtime.py"
+            self.assertIn(f'RUNTIME="{runtime}"', inspector)
+            self.assertTrue((target / runtime).is_file())
             shared = Path("shared-references/architecture-responsibilities.md")
             self.assertEqual(
                 (installed_skills / shared).read_bytes(),
@@ -481,6 +489,9 @@ class TemplateCliResultTests(unittest.TestCase):
         ):
             code = generator.main(args)
         self.assertTrue((project / "lib/main.dart").is_file())
+        self.assertFalse((project / "scripts/update-codex-skills.py").exists())
+        self.assertFalse((project / ".agents/flutter-mvvm-skills.json").exists())
+        self.assertFalse((project / ".codex/flutter-mvvm-skills.json").exists())
         self.assertIn(str(project), stdout.getvalue() + stderr.getvalue())
         return code, commands[1:], stdout.getvalue(), stderr.getvalue()
 
@@ -574,17 +585,10 @@ class TemplateGenerationIntegrationTests(unittest.TestCase):
                 (project / "lib/services" / LEGACY_APP_SERVICES_FILE).exists()
             )
 
-            manifest = json.loads(
-                (project / ".codex/flutter-mvvm-skills.json").read_text(
-                    encoding="utf-8"
-                )
-            )
-            self.assertEqual(manifest["managedSkills"], list(PROJECT_SKILLS))
-
             for skill_name in PROJECT_SKILLS:
                 self.assertEqual(
                     directory_snapshot(ROOT / "project-skills" / skill_name),
-                    directory_snapshot(project / ".codex/skills" / skill_name),
+                    directory_snapshot(project / ".agents/skills" / skill_name),
                 )
 
             for source in CONTRACT_TEST_PATH.glob("*.dart"):
@@ -628,7 +632,7 @@ class TemplateGenerationIntegrationTests(unittest.TestCase):
                 [
                     searchable_text(project / "lib"),
                     *[
-                        searchable_text(project / ".codex/skills" / skill_name)
+                        searchable_text(project / ".agents/skills" / skill_name)
                         for skill_name in ARCHITECTURE_PROJECT_SKILLS
                     ],
                 ]

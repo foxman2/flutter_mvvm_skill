@@ -1,7 +1,7 @@
 # Flutter MVVM DevKit
 
 `flutter-mvvm-devkit` 是团队内部 Codex 插件，用于快速创建 Flutter MVVM 项目。
-插件全局只暴露 `flutter-mvvm-template`，项目内能力在生成后由 `.codex/skills/` 管理。
+插件全局只暴露 `flutter-mvvm-template`。生成的项目将技能放在 `.agents/skills/`，Codex 和 Antigravity 都能从这里读取。
 
 ## 快速安装
 
@@ -24,12 +24,10 @@ Use $flutter-mvvm-template to create a Flutter MVVM app.
 python3 skills/flutter-mvvm-template/scripts/flutter_mvvm.py create --app-name "My App" --package-name com.example.myapp
 ```
 
-生成项目里会有：
+新项目包含以下文件和目录
 
 - `AGENTS.md`（开发期重构约定，上线前删除该条约定）
-- `.codex/skills/`（项目内技能）
-- `.codex/flutter-mvvm-skills.json`（受管清单）
-- `scripts/update-codex-skills.py`（升级脚本）
+- `.agents/skills/`（项目内技能）
 
 常用项目内技能：`$code-quality`、`$code-map`、`$flutter-mvvm-pm-ui`、`$flutter-mvvm-feature-dev`、`$flutter-mvvm-api-dev`、`$flutter-mvvm-mock-api-dev`、`$flutter-mvvm-inspector`。
 
@@ -47,29 +45,16 @@ python3 skills/flutter-mvvm-template/scripts/flutter_mvvm.py create --app-name "
 /Applications/ChatGPT.app/Contents/Resources/codex plugin add flutter-mvvm-devkit@team-internal
 ```
 
-### 已生成项目技能
+### 已有项目的技能
 
-```bash
-./scripts/update-codex-skills.py
-./scripts/update-codex-skills.py --version v0.1.7
-```
+升级插件不会改动已有项目。需要更新技能时，可以让 AI 对比本仓库的 `project-skills/` 和项目的 `.agents/skills/`，按差异合并，保留项目专属规则、测试和自建技能。
 
-无参数时从仓库 `main` 更新；`--version` 只接受 `vX.Y.Z` 或对应的预发布 tag。更新器会通过浅层 sparse checkout 仅检出项目 skills、插件版本清单和最新版 updater，验证完整后再修改项目。
-
-更新脚本需要本机同时有 `python3` 和 `git`。仓库访问由本机 Git 凭据配置负责。
-
-旧项目首次升级到公共参考目录结构时，先用本仓库的
-`skills/flutter-mvvm-template/assets/flutter_mvvm_overlay/scripts/update-codex-skills.py`
-替换项目的 `scripts/update-codex-skills.py`，再执行更新。旧脚本不识别 `shared-references/`，会在写入项目前停止。
-
-旧项目升级后，受管的 `feature-code-map` 会被 `code-map` 替换。升级脚本保留项目的 `AGENTS.md` 和已有地图。
-若仍使用 `docs/FEATURE_CODE_MAP.md`，可让 `$code-map` 按源码核对入口和别名，合并到 `docs/code-map/modules.json`，更新项目约定和引用，核对后再移除旧索引。
+旧项目若仍使用 `.codex/skills/`，迁移时一并移动 `shared-references/`，检查技能内的脚本路径和相对链接。
 
 ## 维护者
 
 开发 skills 共用的文件职责与依赖规范维护在 `project-skills/shared-references/architecture-responsibilities.md`。
-四个开发 skill 通过相对路径引用这一份文档；同步脚本更新插件镜像，生成器和更新器将公共目录安装到项目的 `.codex/skills/shared-references/`。
-公共目录不是 skill，不计入 `managedSkills`；分发项目 skills 时需一并包含它。
+生成器将公共目录复制到 `.agents/skills/shared-references/`，供各技能通过相对路径引用。
 
 ```bash
 python3 scripts/sync_marketplace_plugin.py
