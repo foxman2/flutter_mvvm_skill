@@ -6,8 +6,6 @@ import '../input_alert/input_alert_view_model.dart';
 
 /// 首页接受的用户动作。
 abstract class HomeViewModelInput {
-  void onClickProductPreview();
-
   void onClickToastDemo();
 
   void onClickAlertDemo();
@@ -28,11 +26,6 @@ abstract class HomeViewModelType extends AppBaseViewModel
 
 /// 组装模板内置示例页面与弹层的导航参数。
 class HomeViewModel extends HomeViewModelType {
-  @override
-  void onClickProductPreview() {
-    show(const ProductPreviewAppPage());
-  }
-
   @override
   void onClickToastDemo() {
     showNormalMessage(

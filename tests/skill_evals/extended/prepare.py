@@ -30,10 +30,11 @@ def stale_map(project):
     design = bench.read(target)
     for module in design["modules"]:
         groups = module["groups"]
-        groups[:] = [g for g in groups if g["name"] not in ("产品预览示例", "全局加载")]
+        groups[:] = [g for g in groups if g["name"] not in ("输入弹窗", "全局加载")]
         if module["name"] == "数据与服务":
             groups.append({"name": "积分兑换", "aliases": ["Rewards"], "role": "用积分兑换商品",
                            "entries": {"lib/rewards/shop.dart": ["RewardsShop", "redeemPoints"]}})
+    design["related"]["首页"].remove("输入弹窗")
     text = json.dumps(design, ensure_ascii=False, indent=2)
     text = text.replace("lib/widgets/app_toast.dart", "lib/old/toast_layer.dart")
     text = text.replace("AppToastController", "LegacyToastHost")

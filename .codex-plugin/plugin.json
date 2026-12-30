@@ -18,7 +18,7 @@
   "interface": {
     "displayName": "Flutter MVVM DevKit",
     "shortDescription": "Create Flutter MVVM apps with project-local follow-up skills.",
-    "longDescription": "Provides a Flutter MVVM project generator. Generated apps include reusable base views, sealed page navigation, common alert/action sheet UI, Dio ApiService real/mock examples, Product Preview, and project-local Codex skills for follow-up development.",
+    "longDescription": "Provides a Flutter MVVM project generator. Generated apps include reusable base views, sealed page navigation, common alert/action sheet UI, Dio ApiService real/mock examples, and project-local Codex skills for follow-up development.",
     "developerName": "xiaominliu",
     "category": "Productivity",
     "capabilities": [

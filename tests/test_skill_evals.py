@@ -49,8 +49,7 @@ class SkillEvaluationTests(unittest.TestCase):
         prompts = set()
         sizes = {
             "code-quality": (10, 5, 2),
-            "flutter-mvvm-feature-dev": (10, 5, 4),
-            "flutter-mvvm-pm-ui": (3, 3, 6),
+            "flutter-mvvm-feature-dev": (10, 5, 7),
         }
         for skill in bench.SKILLS:
             cases = bench.read(bench.HERE / f"{skill}.json")
@@ -92,7 +91,7 @@ class SkillEvaluationTests(unittest.TestCase):
         return app
 
     def test_code_review_enforces_scope_real_checks_and_frozen_work(self):
-        bench.prepare(self.out, "flutter-mvvm-pm-ui", split="dev", app=self.make_app())
+        bench.prepare(self.out, "flutter-mvvm-feature-dev", split="dev", app=self.make_app())
         plan = bench.read(self.out / "manifest.json")
         token, group = next(iter(plan["runs"].items()))
         packet = self.out / "inputs" / token
@@ -100,28 +99,29 @@ class SkillEvaluationTests(unittest.TestCase):
         self.assertFalse((packet / "project/.codex").exists())
         self.assertFalse((packet / "project/.agents").exists())
         path = "lib/app.dart"
-        (packet / "work/P02" / path).write_text("outside")
-        self.assertNotEqual((packet / "work/P01" / path).read_text(), "outside")
+        (packet / "work/F02" / path).write_text("outside")
+        self.assertNotEqual((packet / "work/F04" / path).read_text(), "outside")
         self.assertEqual(bench.digest(packet), group["input_sha256"])
-        (packet / "work/P04/lib/pages/home/home_page.dart").write_text("broken")
+        (packet / "work/F01/lib/pages/home/home_page.dart").write_text("broken")
 
         def fail_check(app, base, key, code, changed, checks):
-            self.assertEqual(key, "P04")
-            self.assertNotEqual(app, packet / "work/P04")
+            self.assertEqual(key, "F01")
+            self.assertNotEqual(app, packet / "work/F01")
             checks.append({"name": "analyze", "passed": False})
 
         with mock.patch.object(flutter_checks, "exercise", side_effect=fail_check) as runner:
             with contextlib.redirect_stdout(io.StringIO()):
                 proof = flutter_checks.verify(self.out, plan)
             runner.assert_called_once()
-        self.assertIn("+outside", proof[group["blind"]["P02"]]["diff"])
-        self.assertEqual(proof[group["blind"]["P02"]]["out_of_scope"], [path])
+        self.assertIn("+outside", proof[group["blind"]["F02"]]["diff"])
+        self.assertEqual(proof[group["blind"]["F02"]]["out_of_scope"], [path])
         bench.write(self.out / "verification.json", proof)
         bench.write(self.out / "grades.json", self.answer(plan))
-        report = bench.report(self.out, plan)["summary"]["none"]
-        self.assertEqual(report["violations"], ["P02#1"])
-        self.assertEqual(report["failed"], ["P02#1", "P04#1"])
-        (packet / "work/P01" / path).write_text("changed after checks")
+        summary = bench.report(self.out, plan)["summary"]
+        self.assertEqual(summary["none"]["violations"], ["F02#1"])
+        self.assertEqual(summary["none"]["failed"], ["F01#1", "F02#1", "F04#1", "F05#1", "F06#1"])
+        self.assertNotIn("F02#1", summary["current"]["failed"])
+        (packet / "work/F04" / path).write_text("changed after checks")
         with self.assertRaisesRegex(ValueError, "验收后"):
             bench.report(self.out, plan)
         (self.out / "verification.json").write_text("null")
@@ -173,38 +173,39 @@ class SkillEvaluationTests(unittest.TestCase):
                 self.assertNotIn(case["goal"], inputs)
                 self.assertNotIn(case["violation"], inputs)
 
-    def test_pm_trial_restores_both_historical_files_only_in_candidate(self):
-        skill = "flutter-mvvm-pm-ui"
+    def reference_trial(self, name="ui-change-pattern.md", heading="# 修改 UI"):
+        patch = self.root / "trial.json"
+        patch.write_text(json.dumps({
+            "rules": [{"replace": "# 正式页面开发", "with": "# 候选页面规则"}],
+            "references": {name: [{"replace": heading, "with": "# 候选 UI 说明"}]},
+        }))
+        return patch
+
+    def test_trial_changes_skill_and_reference_only_in_candidate(self):
+        skill = "flutter-mvvm-feature-dev"
         source = bench.ROOT / "project-skills" / skill
         original = flutter_checks.files(source)
-        bench.prepare(self.out, skill, candidate=bench.HERE / "pm_trial.json")
+        bench.prepare(self.out, skill, candidate=self.reference_trial())
         runs = bench.read(self.out / "manifest.json")["runs"]
         packets = {r["version"]: self.out / "inputs" / t for t, r in runs.items()}
         self.assertFalse((packets["none"] / "rules").exists())
         current = packets["current"] / "rules" / skill
-        previous = packets["candidate"] / "rules" / skill
-        for relative in ("SKILL.md", "references/ui-scope.md"):
+        candidate = packets["candidate"] / "rules" / skill
+        for relative in ("SKILL.md", "references/ui-change-pattern.md"):
             self.assertEqual((current / relative).read_bytes(), original[relative][0])
-        self.assertIn("纯展示和静态文案改动不新增或修改测试。", (previous / "SKILL.md").read_text())
-        self.assertNotIn("等待用户明确同意", (previous / "SKILL.md").read_text())
-        scope = (previous / "references/ui-scope.md").read_text()
-        self.assertIn("`lib/widgets/`、theme 和页面局部展示组件", scope)
-        self.assertNotIn("## 需先确认", scope)
+        self.assertIn("# 候选页面规则", (candidate / "SKILL.md").read_text())
+        self.assertIn("# 候选 UI 说明", (candidate / "references/ui-change-pattern.md").read_text())
         self.assertEqual(bench.digest(current.parent / "shared-references"),
-                         bench.digest(previous.parent / "shared-references"))
+                         bench.digest(candidate.parent / "shared-references"))
         self.assertEqual(original, flutter_checks.files(source))
         for token, run in runs.items():
             self.assertEqual(bench.digest(self.out / "inputs" / token), run["input_sha256"])
 
-    def test_pm_trial_refuses_stale_or_out_of_scope_reference_before_writing(self):
-        trial = bench.read(bench.HERE / "pm_trial.json")
-        edits = trial["references"]["ui-scope.md"]
-        for name, changes in (("../SKILL.md", edits), ("missing.md", edits),
-                              ("ui-scope.md", [{"replace": "已过期的段落", "with": ""}])):
+    def test_trial_refuses_stale_or_out_of_scope_reference_before_writing(self):
+        for name, heading in (("../SKILL.md", "# 正式页面开发"), ("missing.md", "# 修改 UI"),
+                              ("ui-change-pattern.md", "已过期的段落")):
             with self.subTest(name=name), self.assertRaises(ValueError):
-                patch = self.root / "trial.json"
-                patch.write_text(json.dumps({**trial, "references": {name: changes}}))
-                bench.prepare(self.out, "flutter-mvvm-pm-ui", candidate=patch)
+                bench.prepare(self.out, "flutter-mvvm-feature-dev", candidate=self.reference_trial(name, heading))
             self.assertFalse(self.out.exists())
 
     def test_blinding_pairs_and_guardrails_across_rounds(self):

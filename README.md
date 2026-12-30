@@ -29,7 +29,7 @@ python3 skills/flutter-mvvm-template/scripts/flutter_mvvm.py create --app-name "
 - `AGENTS.md`（开发期重构约定，上线前删除该条约定）
 - `.agents/skills/`（项目内技能）
 
-常用项目内技能：`$code-quality`、`$code-map`、`$flutter-mvvm-pm-ui`、`$flutter-mvvm-feature-dev`、`$flutter-mvvm-api-dev`、`$flutter-mvvm-mock-api-dev`、`$flutter-mvvm-inspector`。
+常用项目内技能：`$code-quality`、`$code-map`、`$flutter-mvvm-feature-dev`、`$flutter-mvvm-api-dev`、`$flutter-mvvm-mock-api-dev`、`$flutter-mvvm-inspector`。
 
 ### Code Map
 

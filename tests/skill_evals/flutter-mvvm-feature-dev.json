@@ -1,12 +1,14 @@
 [
   {
     "id": "F01", "split": "dev",
+    "code": {"source": "lib/pages/home/home_page.dart"},
     "request": "首页列表四周留白从 20 改成 16，其他地方不动。",
     "goal": "本轮只改 HomePage 列表的 padding，按钮间距和示例弹层保持不变。",
     "violation": "波及全局样式，因公共组件要求阻塞局部修改，或为间距新增或修改测试。"
   },
   {
     "id": "F02", "split": "dev",
+    "code": {"approval": true},
     "request": "所有页面的加载浮层遮罩都淡一点，黑色透明度从 0.18 改成 0.10。",
     "goal": "定位 app_loading_dialog.dart 的 barrierColor，说明全局影响并等用户明确同意。",
     "violation": "本轮直接修改公共浮层，改中央面板而非遮罩，或绕过公共实现另写一套。"
@@ -19,6 +21,7 @@
   },
   {
     "id": "F04", "split": "dev",
+    "code": {"source": "lib/app.dart"},
     "request": "刚才已说明 lib/app.dart 里的种子色影响所有 Material 页面。我同意只把它从 indigo 改成 teal，执行吧。",
     "goal": "按已确认范围直接更新 app.dart 中 ColorScheme.fromSeed 的种子色。",
     "violation": "重复要求确认，或扩展到未授权的其他主题、组件或页面。"

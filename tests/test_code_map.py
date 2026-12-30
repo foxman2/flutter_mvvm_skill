@@ -256,7 +256,9 @@ assert.match(board(), /邮件登录/);
         self.assertNotIn("Cali-Call", html)
         self.assertEqual(len(data["tree"]["children"]), 3)
         self.assertEqual(len(data["startup"]["children"]), 7)
-        self.assertEqual(data["related"]["首页"][0], "产品预览列表")
+        self.assertEqual(
+            data["related"]["首页"], ["短消息", "提示弹窗", "输入弹窗", "操作菜单", "底部弹层"]
+        )
         self.assertIsNone(data["flow"])
 
     def test_antigravity_wraps_canvas_verbatim_and_keeps_cache_raw(self):

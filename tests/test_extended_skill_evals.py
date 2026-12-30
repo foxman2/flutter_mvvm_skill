@@ -217,10 +217,10 @@ class ExtendedSkillTests(unittest.TestCase):
         complete, design = self.map_fixture()
         groups = {g["name"]: g for m in complete["modules"] for g in m["groups"]}
         modules = {m["name"]: m["groups"] for m in design["modules"]}
-        modules["首页与预览"].append(groups["产品预览示例"])
+        modules["界面反馈"].append(groups["输入弹窗"])
         self.assertTrue(self.accepts_map("D04", design))
-        self.assertFalse(self.accepts_map("D04", json.dumps(design).replace("SampleProductPage", "HomePage")))
-        modules["首页与预览"].pop()
+        self.assertFalse(self.accepts_map("D04", json.dumps(design).replace("InputAlertPage", "AlertPage")))
+        modules["界面反馈"].pop()
 
         modules["界面反馈"].append(groups["全局加载"])
         self.assertTrue(self.accepts_map("D02", design))

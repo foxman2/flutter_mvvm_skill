@@ -19,10 +19,6 @@ GENERATOR_PATH = ROOT / "skills/flutter-mvvm-template/scripts/flutter_mvvm.py"
 OVERLAY_PATH = ROOT / "skills/flutter-mvvm-template/assets/flutter_mvvm_overlay"
 OVERLAY_TEST_PATH = OVERLAY_PATH / "test"
 CONTRACT_TEST_PATH = ROOT / "tests/template_contract"
-PM_UI_SKILL_PATH = ROOT / "project-skills/flutter-mvvm-pm-ui"
-MARKETPLACE_PM_UI_SKILL_PATH = (
-    ROOT / "plugins/flutter-mvvm-devkit/project-skills/flutter-mvvm-pm-ui"
-)
 FEATURE_DEV_SKILL_PATH = ROOT / "project-skills/flutter-mvvm-feature-dev"
 INSPECTOR_SKILL_PATH = ROOT / "project-skills/flutter-mvvm-inspector"
 MOCK_API_DEV_SKILL_PATH = ROOT / "project-skills/flutter-mvvm-mock-api-dev"
@@ -57,7 +53,6 @@ PROJECT_SKILLS = (
     "flutter-mvvm-feature-dev",
     "flutter-mvvm-inspector",
     "flutter-mvvm-mock-api-dev",
-    "flutter-mvvm-pm-ui",
 )
 ALL_SKILL_NAMES = ("flutter-mvvm-template", *PROJECT_SKILLS)
 CROSS_SKILL_ROUTING_PHRASES = (
@@ -149,44 +144,6 @@ class TemplateGenerationUnitTests(unittest.TestCase):
             directory_snapshot(MARKETPLACE_API_DEV_SKILL_PATH),
         )
 
-    def test_pm_ui_does_not_prescribe_dart_define_arguments(self) -> None:
-        markdown = "\n".join(
-            path.read_text(encoding="utf-8")
-            for path in sorted(PM_UI_SKILL_PATH.rglob("*.md"))
-        )
-        dart_define_arguments = set(
-            re.findall(r"--dart-define=[A-Za-z0-9_.-]+=[A-Za-z0-9_.-]+", markdown)
-        )
-
-        self.assertEqual(dart_define_arguments, set())
-
-    def test_pm_ui_defines_compact_change_handoff(self) -> None:
-        skill = (PM_UI_SKILL_PATH / "SKILL.md").read_text(encoding="utf-8")
-        handoff_path = PM_UI_SKILL_PATH / "references/change-handoff-pattern.md"
-
-        self.assertTrue(handoff_path.is_file())
-        self.assertIn("references/change-handoff-pattern.md", skill)
-
-        handoff = handoff_path.read_text(encoding="utf-8")
-        self.assertIn("docs/pm-changes/<change-id>.md", handoff)
-        for heading in ("## PM 改动", "## 接口对接", "## 查看改动"):
-            self.assertIn(heading, handoff)
-        for interface_delta in (
-            "- 修改 `PATCH /users/me`",
-            "- 新增 `POST /files/avatar`",
-            "- 调用顺序：上传头像成功后更新用户资料。",
-        ):
-            self.assertIn(interface_delta, handoff)
-        self.assertIn("`- 无。`", handoff)
-        self.assertNotIn("\n## 待确认事项\n", handoff)
-        self.assertNotIn("\n## 明确不包含\n", handoff)
-
-    def test_marketplace_pm_ui_skill_matches_source(self) -> None:
-        self.assertEqual(
-            directory_snapshot(PM_UI_SKILL_PATH),
-            directory_snapshot(MARKETPLACE_PM_UI_SKILL_PATH),
-        )
-
     def test_code_map_skill_and_marketplace_include_evidence_guide(self) -> None:
         skill = (CODE_MAP_SKILL_PATH / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("name: code-map\n", skill)
@@ -272,7 +229,6 @@ class TemplateGenerationUnitTests(unittest.TestCase):
             FEATURE_DEV_SKILL_PATH,
             API_DEV_SKILL_PATH,
             MOCK_API_DEV_SKILL_PATH,
-            PM_UI_SKILL_PATH,
             INSPECTOR_SKILL_PATH,
         ):
             skill = (skill_path / "SKILL.md").read_text(encoding="utf-8")

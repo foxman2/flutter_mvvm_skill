@@ -219,9 +219,9 @@ def map_checks(key, base, work, checks):
                 "D02": ("界面反馈", "全局加载", "Loading", {
                     "lib/widgets/app_loading_dialog.dart": "AppLoadingDialogController",
                     "lib/mvvm/loading_tracker.dart": "LoadingTracker"}),
-                "D04": ("首页与预览", "产品预览示例", "Sample UI", {
-                    "lib/product_preview/pages/sample_product/sample_product_page.dart": "SampleProductPage",
-                    "lib/product_preview/pages/sample_product/sample_product_view_model.dart": "SampleProductViewModel"}),
+                "D04": ("界面反馈", "输入弹窗", "Input Alert", {
+                    "lib/pages/input_alert/input_alert_page.dart": "InputAlertPage",
+                    "lib/pages/input_alert/input_alert_view_model.dart": "InputAlertViewModel"}),
             }[key]
             siblings = groups(after, module)
             group = next(g for g in siblings if {name, alias} <= {g["name"], *g.get("aliases", [])})

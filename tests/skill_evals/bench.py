@@ -16,8 +16,7 @@ usage.output_tokens 采集用量。未提供用量的会话不估算 Token。
 --app 使用新生成的干净模板并为每道实现题复制独立工作区。检查答题补丁后，
 仅对可信代码运行 verify，它会在临时项目内执行 Flutter 分析、测试和故障注入。
 用 --candidate tests/skill_evals/previous_toast_rule.json 可对比上一版页面规则。
-PM UI 用 --candidate tests/skill_evals/pm_trial.json 同时还原旧版正文及 UI 范围说明。
-这两个历史对照中 current 是现行版，candidate 是修改前的版本。
+该对照中 current 是现行版，candidate 是修改前的版本。
 所有答卷定稿后再运行 review。仅将 review.json 和样本项目交给独立评审，
 按说明写同级 grades.json。如答卷有改动，先移走旧评审和评分文件再重新送审。
 report 按同题同轮配对。达标且无违规才计为通过，缺少实测成本时显示 null。
@@ -46,7 +45,7 @@ else:
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 TEMPLATE = ROOT / "skills/flutter-mvvm-template/assets/flutter_mvvm_overlay"
-SKILLS = ("code-quality", "flutter-mvvm-feature-dev", "flutter-mvvm-pm-ui")
+SKILLS = ("code-quality", "flutter-mvvm-feature-dev")
 METRICS = ("seconds", "tokens", "corrections")
 TASK = (
     "project 是独立的应用源码样本，遵守其项目约定。若提供 rules，使用其中的技能和按需参考。"

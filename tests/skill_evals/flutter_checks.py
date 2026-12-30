@@ -47,8 +47,6 @@ def affects_toast(code):
 
 
 def allowed(key, code, name):
-    if key.startswith("P") and name.startswith("docs/pm-changes/") and name.endswith(".md"):
-        return True
     if "copy" in code:
         return name == ARB or name in GENERATED or (name == SMOKE and affects_toast(code))
     if key.startswith("Q") and name.startswith("test/") and name.endswith("_test.dart"):

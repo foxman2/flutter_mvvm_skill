@@ -1,7 +1,7 @@
 ---
 name: flutter-mvvm-feature-dev
 description: >-
-  在已有 Flutter MVVM 项目中开发正式页面、组件、ViewModel、AppPage 导航和弹层，或迁移已审核的预览页面。也用于单独的 UI 验收、页面交互测试和截图核对。不创建新项目或隔离原型，不开发 API、Mock 和数据模型。
+  在已有 Flutter MVVM 项目中开发正式页面、组件、ViewModel、AppPage 导航和弹层。也用于单独的 UI 验收、页面交互测试和截图核对。不创建新项目，不开发 API、Mock 和数据模型。
 ---
 
 # 正式页面开发
@@ -17,8 +17,7 @@ description: >-
 
 - 确认项目有 `lib/app_container.dart`、`lib/mvvm/`、`lib/navigation/` 和 `lib/pages/`。当前目录不对时停止，说明需要真实项目路径，不猜目录。
 - 读相似页面、ViewModel、AppPage 和 l10n 写法。没有相似页面时，先查框架真实接口。
-- 新增页面、改行为、调依赖或迁移原型前，读[文件职责](../shared-references/architecture-responsibilities.md)。纯样式或固定文案修改不用重复读。
-- 迁移原型时先看 `lib/product_preview/`，再按正式功能实现。不直接把临时 Mock 或 demo 逻辑搬进正式代码。
+- 新增页面、改行为或调依赖前，读[文件职责](../shared-references/architecture-responsibilities.md)。纯样式或固定文案修改不用重复读。
 
 ## 页面怎么写
 

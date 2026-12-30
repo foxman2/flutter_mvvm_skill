@@ -45,7 +45,7 @@ class SharedArchitectureReferenceTests(unittest.TestCase):
         self.assertEqual(list(marketplace.rglob(relative.name)), [marketplace / relative])
         for name in (
             "flutter-mvvm-api-dev", "flutter-mvvm-feature-dev",
-            "flutter-mvvm-mock-api-dev", "flutter-mvvm-pm-ui",
+            "flutter-mvvm-mock-api-dev",
         ):
             skill = marketplace / name
             for document in skill.rglob("*.md"):

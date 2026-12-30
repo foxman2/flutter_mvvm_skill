@@ -11,34 +11,16 @@
   },
   "modules": [
     {
-      "name": "首页与预览",
-      "role": "从首页进入各类示例并浏览产品预览",
+      "name": "应用首页",
+      "role": "从首页体验模板内置的交互示例",
       "groups": [
         {
           "name": "首页",
-          "role": "进入产品预览和交互示例",
+          "role": "打开消息、弹窗、菜单和底部弹层示例",
           "aliases": ["示例入口"],
           "entries": {
             "lib/pages/home/home_page.dart": ["HomePage"],
             "lib/pages/home/home_view_model.dart": ["HomeViewModel"]
-          }
-        },
-        {
-          "name": "产品预览列表",
-          "role": "读取预览注册表，打开选中的示例",
-          "aliases": ["Product Preview"],
-          "entries": {
-            "lib/product_preview/product_preview_page.dart": ["ProductPreviewPage"],
-            "lib/product_preview/product_preview_registry.dart": ["productPreviewItems"]
-          }
-        },
-        {
-          "name": "产品预览示例",
-          "role": "展示示例页面及其 ViewModel",
-          "aliases": ["Sample UI"],
-          "entries": {
-            "lib/product_preview/pages/sample_product/sample_product_page.dart": ["SampleProductPage"],
-            "lib/product_preview/pages/sample_product/sample_product_view_model.dart": ["SampleProductViewModel"]
           }
         }
       ]
@@ -125,7 +107,7 @@
     }
   ],
   "related": {
-    "首页": ["产品预览列表", "短消息", "提示弹窗", "输入弹窗", "操作菜单", "底部弹层"]
+    "首页": ["短消息", "提示弹窗", "输入弹窗", "操作菜单", "底部弹层"]
   },
   "scope": ["lib/", "test/", "pubspec.yaml", "l10n.yaml"],
   "packages": {

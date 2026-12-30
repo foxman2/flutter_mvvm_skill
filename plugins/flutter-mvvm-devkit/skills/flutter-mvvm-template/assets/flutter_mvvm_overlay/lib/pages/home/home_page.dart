@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../mvvm/base_view.dart';
-import '../../product_preview/product_preview_entry_button.dart';
 import 'home_view_model.dart';
 
 /// 模板首页，集中展示内置导航和弹层示例入口。
@@ -20,9 +19,6 @@ class _HomePageState
     final strings = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(strings.appTitle)),
-      floatingActionButton: ProductPreviewEntryButton(
-        onPressed: viewModel.onClickProductPreview,
-      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
