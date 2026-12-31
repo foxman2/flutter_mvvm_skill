@@ -695,7 +695,7 @@ def _parse_diff_files(target_files, base_rev, head_rev, mapped_set, render_mod):
     return parsed_files, unmapped, skipped, file_hunk_spans, hunk_by_file
 
 
-def _rank_diff_candidates(parsed_files, index, file_hunk_spans, hunk_by_file, base_rev, head_rev, max_candidates, render_mod):
+def _rank_diff_candidates(parsed_files, index, file_hunk_spans, hunk_by_file, base_rev, head_rev, render_mod):
     """结合文件与新/旧两侧 hunk 行号邻近度排序候选叶子，并附现有 role 与关联流程供红线 3 核对。"""
     flow_by_name = index["flow_by_name"]
     candidate_scores = {}
@@ -745,7 +745,7 @@ def _rank_diff_candidates(parsed_files, index, file_hunk_spans, hunk_by_file, ba
                 hit_desc["nearest_anchor"] = f"{prox[2]}@L{prox[1]}"
             item["matched_files"].append(hit_desc)
 
-    return sorted(candidate_scores.values(), key=lambda c: (c["score"], c["feature"]))[:max_candidates]
+    return sorted(candidate_scores.values(), key=lambda c: (c["score"], c["feature"]))
 
 
 def _build_diff_skeleton(parsed_files, candidates, base_rev, head_rev, args):
@@ -889,7 +889,7 @@ def run_diff_prep(args, design, render_mod):
         target_files, base_rev, head_rev, mapped_set, render_mod,
     )
     candidates = _rank_diff_candidates(
-        parsed_files, index, file_hunk_spans, hunk_by_file, base_rev, head_rev, args.max_candidates, render_mod,
+        parsed_files, index, file_hunk_spans, hunk_by_file, base_rev, head_rev, render_mod,
     )
     broken_anchors = check_file_anchors(design, set(target_files), render_mod, head_rev)
     skeleton = _build_diff_skeleton(parsed_files, candidates, base_rev, head_rev, args)
@@ -902,7 +902,8 @@ def run_diff_prep(args, design, render_mod):
         "files": parsed_files,
         "unmapped_files": unmapped,
         "skipped": skipped,
-        "candidates": candidates,
+        # 只限制展示数量，骨架必须根据全部候选判断功能是否唯一。
+        "candidates": candidates[:args.max_candidates],
         "broken_anchors": broken_anchors,
         "skeleton": skeleton,
     }
@@ -1011,6 +1012,9 @@ def _validate_change_item(change, ci, content, index, extra, base, head, render_
                 errors.append(f"{ep}: 必须是对象")
                 continue
             ev_path = ev.get("path")
+            if not isinstance(ev_path, str) or not ev_path:
+                errors.append(f"{ep}.path: 必须是非空文件路径字符串")
+                continue
             fobj = by_path.get(ev_path)
             if fobj is None:
                 # 若该路径已在 files 中但因 file_diff 失败，不重复报误导性的「未选文件」错误。

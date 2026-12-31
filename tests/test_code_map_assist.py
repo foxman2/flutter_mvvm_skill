@@ -254,6 +254,20 @@ class AssistTest(unittest.TestCase):
         self.run_assist("render", str(out_ag), "--antigravity", "--diff", "-", input_text=payload)
         self.assertIn("window.lucide", out_ag.read_text(encoding="utf-8"))
 
+    def test_candidate_limit_does_not_change_feature_selection(self):
+        self.write("lib/contact_detail.dart", "class ContactDetail { void loadStatus() {} }\n")
+        limited = ("diff-prep", "--json", "--max-candidates", "1")
+        single = json.loads(self.run_assist(*limited).stdout)
+        self.assertEqual(single["skeleton"]["changes"][0]["feature"], ["联系人", "联系人详情", "详情状态"])
+
+        self.write("lib/call_detail.dart", "class CallDetail { void loadStatus() {} }\n")
+        full = json.loads(self.run_assist("diff-prep", "--json").stdout)
+        first = json.loads(self.run_assist(*limited).stdout)
+        self.assertEqual(len(full["candidates"]), 2)
+        self.assertEqual(first["candidates"], full["candidates"][:1])
+        self.assertEqual(first["skeleton"], full["skeleton"])
+        self.assertNotIn(first["skeleton"]["changes"][0]["feature"], [c["feature"] for c in full["candidates"]])
+
     def test_diff_prep_explicit_files_and_commit_isolation(self):
         # 构造一次包含两文件的提交，再在工作区混入第三处修改。
         base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
@@ -389,6 +403,28 @@ class AssistTest(unittest.TestCase):
         self.assertNotIn("Traceback", bad_types.stderr)
         self.assertIn("changes[0].feature: 必须是路径字符串数组", bad_types.stderr)
         self.assertIn("impacts[0].feature: 必须是路径字符串数组", bad_types.stderr)
+
+    def test_invalid_evidence_paths_do_not_hide_later_errors(self):
+        path = "lib/contact_detail.dart"
+        self.write(path, "class ContactDetail {\n  void loadStatus() { /* updated */ }\n}\n")
+        spec = {"changes": [{
+            "title": "联系人", "summary": "更新状态", "files": [path],
+            "points": [{
+                "name": "状态", "before": "旧行为", "after": "新行为",
+                "evidence": [
+                    {"path": [path], "key": {"new": [[2, 2]]}},
+                    {"path": {"file": path}, "key": {"new": [[2, 2]]}},
+                    {"path": path, "key": {"new": [[99, 99]]}},
+                ],
+            }],
+        }]}
+        result = self.run_assist("validate", "-", input_text=json.dumps(spec), check=False)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("evidence[0].path", result.stderr)
+        self.assertIn("evidence[1].path", result.stderr)
+        self.assertIn("evidence[2]", result.stderr)
+        self.assertIn("new=[[2, 2]]", result.stderr)
 
     def test_render_capacity_warning_and_base_map_overflow(self):
         # 构造约 830 KB 原始画布，验证 >=800,000 字节发出容量预警且不截断。
