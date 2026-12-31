@@ -22,6 +22,7 @@ CACHE = Path(".code-map")
 VIEW = CACHE / "canvas.html"
 INDEX = CACHE / "cache/index.json"
 LIMIT = 1_000_000
+WARN_LIMIT = 800_000
 
 
 def local(path):
@@ -433,7 +434,21 @@ def render(design, version, files, changes=None):
         raise ValueError("Invalid canvas template")
     data = template.replace("__CODE_MAP_DATA__", payload).encode()
     if len(data) >= LIMIT:
-        raise ValueError("Canvas exceeds the inline size limit")
+        # 仅在超限时区分底图自身超限与本次差异叠加超限，不截断也不裁剪功能树。
+        if changes is None:
+            raise ValueError(f"Canvas exceeds the inline size limit: base map itself is {len(data)} bytes")
+        base_payload = json.dumps(Map(design, files).data(version), ensure_ascii=False, separators=(",", ":"))
+        base_payload = base_payload.replace("<", r"\u003c").replace("\\\\", r"\u005c").replace(r'\"', r"\u0022")
+        base_data = template.replace("__CODE_MAP_DATA__", base_payload).encode()
+        if len(base_data) >= LIMIT:
+            raise ValueError(
+                f"Canvas exceeds the inline size limit: base map itself is {len(base_data)} bytes; "
+                "splitting diff will not resolve it"
+            )
+        raise ValueError(f"Canvas exceeds the inline size limit ({len(data)} bytes); split diff by feature")
+    if len(data) >= WARN_LIMIT:
+        # 与 LIMIT 同口径统计未包宿主壳的原始画布字节数，确保 Codex 与 Antigravity 判定一致。
+        print(f"容量预警 原始画布已达 {len(data)} / {LIMIT} 字节", file=sys.stderr)
     return data, not model.missing
 
 
