@@ -250,9 +250,11 @@ class AssistTest(unittest.TestCase):
         )
         self.assertEqual(out_assist.read_bytes(), out_direct.read_bytes())
 
-        # 同时验证 --antigravity 透传。
+        # 普通画布也包含离线图标，直接核对 --antigravity 是否包入完整外壳。
         self.run_assist("render", str(out_ag), "--antigravity", "--diff", "-", input_text=payload)
-        self.assertIn("window.lucide", out_ag.read_text(encoding="utf-8"))
+        shell = (SCRIPTS.parent / "templates/antigravity.html").read_text(encoding="utf-8")
+        expected = shell.replace("<!-- __CODE_MAP_CANVAS__ -->", out_direct.read_text(encoding="utf-8"))
+        self.assertEqual(out_ag.read_text(encoding="utf-8"), expected)
 
     def test_candidate_limit_does_not_change_feature_selection(self):
         self.write("lib/contact_detail.dart", "class ContactDetail { void loadStatus() {} }\n")

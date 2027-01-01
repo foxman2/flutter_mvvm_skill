@@ -69,6 +69,15 @@ const assert = require('node:assert/strict');
 const fields = {}, events = {};
 const root = {
   querySelector: key => key === '.ac-edges' ? null : (fields[key] ??= {}),
+  // 模拟没有 Lucide 的页面，让画布替换实际生成的图标占位符。
+  querySelectorAll(selector) {
+    if (selector !== 'i[data-lucide]') return [];
+    const paper = fields['.ac-paper'];
+    return [...paper.innerHTML.matchAll(/<i data-lucide="([^"]+)"[^>]*><\/i>/g)].map(([tag, lucide]) => ({
+      dataset: {lucide},
+      set outerHTML(svg) { paper.innerHTML = paper.innerHTML.replace(tag, svg); }
+    }));
+  },
   addEventListener: (key, fn) => events[key] = fn
 };
 const document = {getElementById: () => root};
@@ -117,6 +126,7 @@ const restore = saved => events['openai:set_globals']({detail:{globals:{widgetSt
         self.run_canvas(r"""
 const start = board();
 assert.match(start,/1 个模块 · 2 项改动/);
+assert.match(start, /class="cm-code-icon"><svg [^>]*data-lucide="code-xml"[^>]*><path /);
 assert.match(start,/修改前.*修改后.*编辑时 &lt;检查&gt;.*保存时检查/);
 assert.doesNotMatch(start,/cm-patch|unrelated change|onSave/);
 openPoint('检查时机');

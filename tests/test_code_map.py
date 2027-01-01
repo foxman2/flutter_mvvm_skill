@@ -140,6 +140,7 @@ const assert = require('node:assert/strict');
 const fields = {}, events = {};
 const root = {
   querySelector: key => key === '.ac-edges' ? null : (fields[key] ??= {}),
+  querySelectorAll: () => [],
   addEventListener: (key, fn) => events[key] = fn
 };
 const document = {getElementById: () => root};
@@ -310,7 +311,7 @@ assert.match(board(), /邮件登录/);
         _, wrapped_diff = run_raw("--antigravity", "--diff", "-", stdin=diff_spec)
         self.assertEqual(wrapped_diff, shell_before + raw_diff + shell_after)
 
-    def test_antigravity_shell_covers_canvas_css_vars_and_icons(self):
+    def test_canvas_has_offline_theme_and_icons_and_keeps_antigravity_mappings(self):
         canvas_txt = (self.skill / "templates/canvas.html").read_text(encoding="utf-8")
         render_txt = (self.skill / "scripts/render.py").read_text(encoding="utf-8")
         shell_txt = (self.skill / "templates/antigravity.html").read_text(encoding="utf-8")
@@ -318,13 +319,16 @@ assert.match(board(), /邮件登录/);
         vars_used = set(re.findall(r"var\((--[a-z0-9-]+)", canvas_txt))
         vars_canvas = set(re.findall(r"(--[a-z0-9-]+)\s*:", canvas_txt))
         vars_shell = set(re.findall(r"(--[a-z0-9-]+)\s*:", shell_txt))
-        # --background / --foreground are provided by Antigravity; --font-size-base has a CSS fallback.
+        # 直接打开画布时，所有没有默认值的变量都应在画布内定义。
+        required_vars = set(re.findall(r"var\((--[a-z0-9-]+)\s*\)", canvas_txt))
+        self.assertEqual(required_vars - vars_canvas, set())
+        # Antigravity 仍需将专用主题色映射到画布使用的变量。
         missing_vars = (vars_used - vars_canvas - vars_shell) - {
             "--background", "--foreground", "--font-size-base",
         }
         self.assertEqual(missing_vars, set())
 
-        icon_defs = dict(re.findall(r"'([a-z0-9-]+)':\s*'([^']+)'", shell_txt))
+        icon_defs = dict(re.findall(r"'([a-z0-9-]+)':\s*'(<[^']+)'", canvas_txt))
         self.assertIn("info", icon_defs)
         for name, body in icon_defs.items():
             ET.fromstring(f'<svg xmlns="http://www.w3.org/2000/svg">{body}</svg>')
@@ -337,5 +341,5 @@ assert.match(board(), /邮件登录/);
         self.assertEqual(needed_icons - set(icon_defs), set())
 
         if shutil.which("node"):
-            script = re.search(r"<script>([\s\S]*?)</script>", shell_txt).group(1)
+            script = re.search(r"<script>([\s\S]*?)</script>", canvas_txt).group(1)
             subprocess.run(["node", "--check"], input=script, text=True, encoding="utf-8", check=True)
